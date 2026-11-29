@@ -1,29 +1,46 @@
-The frozen DNABERT-2 baseline finished with dev MCC 0.802 and test MCC 0.783, and the earlier 0.10 was a small-subset artifact. The BiLSTM runs are still training (epoch 3, dev MCC 0.829), and I'll keep checking on them. · summary
+# Notes: BiLSTM and Frozen DNABERT-2
 
-I've implemented the BiLSTM and the frozen DNABERT-2 baseline, and the frozen DNABERT-2 run has finished. The BiLSTM runs for all four tokenizers are still training in the background.
+Status as of 2026-11-21. These notes replace the earlier progress log, which described runs still in progress. For results, see [README.md](README.md) and [results/README.md](results/README.md).
 
-Frozen DNABERT-2 (finished)
-- Method: dnabert2_frozen_train.py embeds every sequence once with the frozen model. It then fits a logistic regression on the 768-number vectors, and the embeddings are cached in results/.
-- Dev selection: Pooling (cls or mean) and C were chosen on the dev split only. Mean pooling with C=0.001 won, at dev MCC 0.802.
-- Test result: MCC 0.783, accuracy 0.892, F1 0.893, ROC-AUC 0.951. The test set was scored once.
-- Loading fixes: DNABERT-2's published loading code doesn't work with transformers 5 on a Mac, so load_pretrained_dnabert2 works around it:
-  - It skips the hard triton requirement.
-  - It sets the missing pad_token_id.
-  - It builds the model on CPU and loads the weights itself, because the meta-device loading broke the model's attention-bias buffer.
-- App wrapper: DNABERT2FrozenModel is filled in for later use in the app.
+## BiLSTM
 
-BiLSTM (still training)
-- Tokenizers: bilstm_model.py and bilstm_train.py support four tokenizers: single letters, overlapping 6-mers, BPE-512 and BPE-4096. The BPE tokenizers are trained on the training split only and stored inside each checkpoint.
-- Network: The network ignores padding and summarizes the sequence from the final hidden states plus a max-pool over all positions.
-- Training: It trains with early stopping on dev loss. It saves each run's dev metrics to results/bilstm_summary.csv, with checkpoints as results/bilstm_<tokenizer>.pt.
-- Test scoring: --test loads a saved model and scores the test set without training, so the test set is touched once per final model.
-- Progress: The char run is at epoch 3 with dev MCC 0.829, at roughly 6 minutes per epoch. The other three tokenizers run after it, so expect a couple more hours in total.
-- Defaults: I used 1 layer, 64-dimensional embeddings, hidden size 128, dropout 0.3 and batch 128, instead of the stub's 2 layers, 128 and 256. Two layers were several times slower on this machine. The --layers, --emb and --hidden flags change this.
-- App wrapper: BiLSTMModel can already load a checkpoint and predict, for when we wire it into the app.
+**Runs.** One run for each tokenizer: char (single nucleotides), kmer (6-mers), bpe512, bpe4096. All four are finished. Each has a dev-results JSON and a test-results JSON from `--test`.
 
-Things to know
-- Environment: I added pytorch, tokenizers, transformers and einops to pixi.toml.
-- Overlap with Alejandro: Alejandro's step3_bpe.py, step4_bilstm.py and step5_dnabert_frozen.py already cover this ground, so our numbers will be a second run of the same experiments.
-- Smoke test: I ran the BiLSTM script as a 2-epoch smoke test on all four tokenizers before launching the full runs.
-- Untested: I haven't run --test for the BiLSTMs yet.
-- Next step: When the BiLSTM runs finish, I'll report dev MCC per tokenizer. You can then choose which models get scored on the test set.
+**Settings used by every run in this folder.** 1 layer, embedding 64, hidden 128, dropout 0.3, Adam lr 1e-3, batch 128, early stopping on dev loss (patience 4), at most 30 epochs.
+
+**Results.**
+
+- Dev MCC: char 0.858, bpe512 0.777, kmer 0.758, bpe4096 0.753.
+- Test MCC: char 0.832, bpe512 0.750, kmer 0.736, bpe4096 0.717.
+- The char model is best on both splits. The app registers all four BiLSTM checkpoints, so the choice of which one to present is a reporting decision.
+
+**Tokenizers.** BPE vocabularies are trained on the training split only and saved inside each checkpoint. The 6-mer tokenizer uses 4,098 tokens (4^6 plus special tokens).
+
+**Known differences from Alejandro's runs.** `../Alejandro/results/summary_test.csv` reports different BiLSTM test MCC values for the same tokenizers (for example 0.826 for char, against 0.832 here). These are separate training runs. Use one run set in the final report.
+
+**Open items.**
+
+- No tuning sweep is recorded in this folder. Alejandro's folder has a sweep over learning rate and hidden size.
+- Single runs only. Repeated seeds would give variance estimates.
+- Char training was slow: one epoch took about two hours of wall-clock time on this machine, which inflates the recorded total. Later epochs took 4–5 minutes each.
+
+## Frozen DNABERT-2
+
+**Method.** `zhihan1996/DNABERT-2-117M` with frozen weights. Each sequence is embedded once; the embeddings are cached in `results/`. A logistic regression head is fitted on the standardized embeddings.
+
+**Selection (dev only).** Mean pooling beat CLS pooling (dev MCC 0.802 vs 0.762). C = 0.001 was best for mean pooling.
+
+**Result (test, scored once).** MCC 0.7834, accuracy 0.8917, F1 0.8928, ROC-AUC 0.9510. Confusion matrix: TN 2609, FP 331, FN 310, TP 2670.
+
+**Loading notes.** The published DNABERT-2 loading code did not work with transformers 5 on this machine, so `load_pretrained_dnabert2` in `dnabert2_frozen_model.py` works around it:
+
+- It does not require triton.
+- It sets the missing pad token ID.
+- It builds the model on CPU and loads the weights directly. Loading on the meta device broke the attention-bias buffer.
+
+**Explanations in the app.** Token occlusion (default) and an experimental gradient × input method. The gradient method shows a warning in the app because it did not track the model's behavior on validation.
+
+## Next steps
+
+1. Decide with the team which run set the final report uses (this folder or `../Alejandro/`).
+2. Decide whether the fine-tuned DNABERT-2 is implemented here or reported from `../Alejandro/`.

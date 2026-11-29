@@ -8,6 +8,7 @@ import json
 from logistic_regression_model import LogisticRegressionModel
 from bilstm_model import BiLSTMModel
 from dnabert2_frozen_model import DNABERT2FrozenModel
+from dnabert2_finetuned_model import DNABERT2FineTunedModel
 from model_utils import (
     load_model,
     DummyLogisticRegressionModel,
@@ -21,10 +22,10 @@ RESULTS_DIR = Path(__file__).parent / "results"
 
 # BiLSTM checkpoints (one per tokenizer), in dropdown order
 BILSTM_LABELS = {
-    "char": "BiLSTM (char tokens)",
-    "kmer": "BiLSTM (6-mer tokens)",
-    "bpe512": "BiLSTM (BPE-512 tokens)",
-    "bpe4096": "BiLSTM (BPE-4096 tokens)",
+    "char": "Dan: BiLSTM (char tokens)",
+    "kmer": "Dan: BiLSTM (6-mer tokens)",
+    "bpe512": "Dan: BiLSTM (BPE-512 tokens)",
+    "bpe4096": "Dan: BiLSTM (BPE-4096 tokens)",
 }
 
 
@@ -48,10 +49,10 @@ def initialize_models():
     if model_path.exists():
         clf, vectorizer, k = load_model(str(model_path))
         lr_model = LogisticRegressionModel(clf, vectorizer, k)
-        registry.register("Logistic Regression (k-mer TF-IDF)", lr_model)
+        registry.register("Dan: Logistic Regression (k-mer TF-IDF)", lr_model)
     else:
         # Register placeholder until trained model is available
-        registry.register("Logistic Regression (k-mer TF-IDF)", DummyLogisticRegressionModel())
+        registry.register("Dan: Logistic Regression (k-mer TF-IDF)", DummyLogisticRegressionModel())
 
     # BiLSTM: one checkpoint per tokenizer (char is the best on dev and test)
     for kind, label in BILSTM_LABELS.items():
@@ -63,13 +64,19 @@ def initialize_models():
 
     # DNABERT-2 frozen: pretrained model from the Hugging Face cache + saved LR head
     try:
-        registry.register("DNABERT-2 (Frozen Embeddings)",
+        registry.register("Dan: DNABERT-2 (Frozen Embeddings)",
                           DNABERT2FrozenModel(str(RESULTS_DIR / "dnabert2_frozen_head.pkl")))
     except Exception as e:
         load_errors.append(f"DNABERT-2 (frozen): {e}")
-        registry.register("DNABERT-2 (Frozen Embeddings)", DummyDNABERTFrozenModel())
+        registry.register("Dan: DNABERT-2 (Frozen Embeddings)", DummyDNABERTFrozenModel())
 
-    registry.register("DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
+    # DNABERT-2 fine-tuned: pretrained architecture from the Hugging Face cache + fine-tuned state dict
+    try:
+        registry.register("Dan: DNABERT-2 (Fine-tuned)",
+                          DNABERT2FineTunedModel(str(RESULTS_DIR / "dnabert2_finetuned_state_dict.pt")))
+    except Exception as e:
+        load_errors.append(f"DNABERT-2 (fine-tuned): {e}")
+        registry.register("Dan: DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
 
     return registry, load_errors
 
@@ -118,6 +125,18 @@ def show_base_attribution(model, sequence: str):
             )
         with st.spinner(spinner):
             exp = model.explain(sequence, method=method)
+    elif isinstance(model, DNABERT2FineTunedModel):
+        spinner = "Computing base importance (Integrated Gradients)..."
+        title = "🔍 Base Importance (Integrated Gradients)"
+        method_text = (
+            "**Method:** [Integrated Gradients](https://arxiv.org/abs/1703.01365) attributes the "
+            "promoter margin (promoter logit minus non-promoter logit) to each input token, by "
+            "averaging gradients along a straight-line path from an all-[PAD] baseline to the "
+            "input's token embeddings. DNABERT-2 tokens span several bases, so each token's score "
+            "is split evenly across its bases."
+        )
+        with st.spinner(spinner):
+            exp = model.explain(sequence)
     else:
         spinner = "Computing base importance (in-silico mutagenesis)..."
         title = "🔍 Base Importance (In-Silico Mutagenesis)"
@@ -164,6 +183,7 @@ def show_test_metrics(metrics: dict):
 registry, load_errors = initialize_models()
 test_results = load_results("logistic_regression_test_results.json")
 dnabert_test_results = load_results("dnabert2_frozen_test_results.json")
+dnabert_finetuned_test_results = load_results("dnabert2_finetuned_test_results.json")
 
 if not registry.list_models():
     st.error("No models available. Please run logistic_regression_train.py first.")
@@ -203,14 +223,17 @@ with st.sidebar:
             st.write(f"**Best config (dev):** {test_results['best_config']}")
             st.subheader("Test Set Metrics")
             show_test_metrics(test_results["test_metrics"])
-    elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel)):
+    elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel)):
         st.write("**Status:** ✅ Implemented and loaded")
         if isinstance(selected_model, BiLSTMModel):
             st.write(f"**Tokenizer:** {selected_model.tokenizer.kind}")
             test = load_results(f"bilstm_{selected_model.tokenizer.kind}_test_results.json")
-        else:
+        elif isinstance(selected_model, DNABERT2FrozenModel):
             st.write(f"**Pooling:** {selected_model.pooling}")
             test = dnabert_test_results
+        else:
+            st.write("**Training:** all parameters fine-tuned (transformer + classification head)")
+            test = dnabert_finetuned_test_results
         if test:
             st.subheader("Test Set Metrics")
             show_test_metrics(test["test_metrics"])
@@ -294,7 +317,7 @@ with tab1:
                     result.get("total_features_present", 0),
                 )
             else:
-                is_real = isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel))
+                is_real = isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel))
                 st.metric("Model", "Trained" if is_real else "Placeholder")
 
         # Display contributing features (if available)
@@ -338,7 +361,7 @@ with tab1:
                 "- **coef**: Logistic regression coefficient (higher = more promoter-like)\n"
                 "- **contribution**: tfidf × coef (actual impact on prediction)"
             )
-        elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel)):
+        elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel)):
             show_base_attribution(selected_model, sequence_input)
         elif not selected_model.supports_features:
             st.info(
