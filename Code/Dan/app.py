@@ -19,6 +19,7 @@ from model_utils import (
 )
 
 RESULTS_DIR = Path(__file__).parent / "results"
+ALEJANDRO_MODELS_DIR = Path(__file__).parent.parent / "Alejandro" / "models"
 
 # BiLSTM checkpoints (one per tokenizer), in dropdown order
 BILSTM_LABELS = {
@@ -77,6 +78,14 @@ def initialize_models():
     except Exception as e:
         load_errors.append(f"DNABERT-2 (fine-tuned): {e}")
         registry.register("Dan: DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
+
+    # Alejandro's DNABERT-2 fine-tuned checkpoint (lr=2e-5)
+    try:
+        registry.register("Alejandro: DNABERT-2 (Fine-tuned, lr=2e-5)",
+                          DNABERT2FineTunedModel(str(ALEJANDRO_MODELS_DIR / "dnabert2_finetuned_lr2e-5.pt")))
+    except Exception as e:
+        load_errors.append(f"Alejandro DNABERT-2 (fine-tuned, lr=2e-5): {e}")
+        registry.register("Alejandro: DNABERT-2 (Fine-tuned, lr=2e-5)", DummyDNABERTFineTunedModel())
 
     return registry, load_errors
 
