@@ -1,32 +1,37 @@
 {
-  "model": "DNABERT-2 (Full Fine-tuning)",
+  "model": "DNABERT-2 (Full Fine-tuning v2)",
   "hyperparameters": {
     "pretrained_model": "zhihan1996/DNABERT-2-117M",
-    "epochs": 6,
+    "epochs": 10,
     "batch_size": 16,
-    "learning_rate": 3e-05,
-    "warmup_steps": 1062,
+    "learning_rate": 2e-05,
+    "warmup_steps": 2952,
     "max_grad_norm": 1.0,
-    "early_stopping_patience": 2,
+    "early_stopping_patience": 3,
+    "early_stopping_criterion": "dev MCC",
     "max_length": 128,
-    "n_params": 117070082
+    "n_params": 117070082,
+    "weight_decay": 0.05,
+    "llrd_factor": 0.9,
+    "label_smoothing": 0.1,
+    "rev_comp_augmentation": false
   },
-  "best_epoch": 3,
-  "dev_mcc": 0.8822738393503716,
-  "train_seconds": 116537.64266991615,
+  "best_epoch": 4,
+  "dev_mcc": 0.888054914681658,
+  "train_seconds": 9436.707628965378,
   "test_metrics": {
-    "mcc": 0.8657303667829996,
-    "accuracy": 0.9328585961342828,
-    "f1": 0.932994923857868,
-    "roc_auc": 0.9824161248239934,
+    "mcc": 0.8718229261961357,
+    "accuracy": 0.9359104781281791,
+    "f1": 0.9361270699560662,
+    "roc_auc": 0.9833436920198634,
     "confusion_matrix": [
       [
-        2745,
-        190
+        2750,
+        185
       ],
       [
-        206,
-        2757
+        193,
+        2770
       ]
     ]
   }
