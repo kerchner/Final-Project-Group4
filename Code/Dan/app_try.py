@@ -367,7 +367,7 @@ with tab1:
                 "- **coef**: Logistic regression coefficient (higher = more promoter-like)\n"
                 "- **contribution**: tfidf × coef (actual impact on prediction)"
             )
-        elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel)):
+        elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, AlejandroModel)):  # [Alejandro]
             show_base_attribution(selected_model, sequence_input)
         elif not selected_model.supports_features:
             st.info(
