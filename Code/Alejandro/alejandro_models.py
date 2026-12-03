@@ -10,6 +10,8 @@ In Python:
     m.name, m.label, m.details, m.dev_mcc, m.test_mcc
     m.predict("ACGT...")                             # {"prediction": 1, "probability": 0.97}  (1 = promoter)
     m.batch_predict(["ACGT...", "TTGA..."])          # DataFrame: sequence, prediction, probability
+    m.predict_with_features("ACGT...")               # logistic regression: prediction + top k-mers
+    m.explain("ACGT...")                             # BiLSTM / DNABERT-2: importance of each letter
 
 Command line (in this folder):
     python alejandro_models.py --list                          # all models with dev and test MCC
@@ -116,10 +118,13 @@ class DNABertClassifier(nn.Module):
         return self.head(mean_pool(hidden, mask)).squeeze(1)
 
 
-# ---------------------------------------------------------------- loaders: file -> function(sequences) -> P(promoter)
+# ---------------------------------------------------------------- loaders: file -> function(sequences) -> logits
+# A logit is the model's score before the sigmoid: P(promoter) = 1 / (1 + exp(-logit)).
 def load_logreg(path, folder):
     pipeline = joblib.load(path)
-    return lambda seqs: pipeline.predict_proba(seqs)[:, 1]
+    run = lambda seqs: pipeline.decision_function(seqs)
+    run.pipeline = pipeline  # kept for the k-mer table
+    return run
 
 
 def load_bilstm(path, folder):
@@ -132,16 +137,16 @@ def load_bilstm(path, folder):
     encode = make_encoder(settings["tokenizer"], folder)
 
     @torch.no_grad()
-    def predict(seqs, batch_size=256):
-        probs = []
+    def run(seqs, batch_size=256):
+        logits = []
         for i in range(0, len(seqs), batch_size):
             ids_list = [encode(s) or [UNK] for s in seqs[i:i + batch_size]]
             ids = torch.full((len(ids_list), max(map(len, ids_list))), PAD)
             for row, x in enumerate(ids_list):
                 ids[row, :len(x)] = torch.tensor(x)
-            probs.extend(torch.sigmoid(net(ids.to(DEVICE))).cpu().tolist())
-        return probs
-    return predict
+            logits.extend(net(ids.to(DEVICE)).float().cpu().tolist())
+        return logits
+    return run
 
 
 def load_frozen(path, folder):
@@ -149,14 +154,14 @@ def load_frozen(path, folder):
     tokenizer, bert = pretrained_dnabert(dnabert_source(folder))
 
     @torch.no_grad()
-    def predict(seqs, batch_size=32):
+    def run(seqs, batch_size=32):
         vectors = []
         for i in range(0, len(seqs), batch_size):
             enc = tokenizer(seqs[i:i + batch_size], padding=True, return_tensors="pt")
             ids, mask = enc["input_ids"].to(DEVICE), enc["attention_mask"].to(DEVICE)
             vectors.append(mean_pool(bert(ids, attention_mask=mask)[0], mask).float().cpu())
-        return head.predict_proba(torch.cat(vectors).numpy())[:, 1]
-    return predict
+        return head.decision_function(torch.cat(vectors).numpy())
+    return run
 
 
 def load_finetuned(path, folder):
@@ -166,14 +171,13 @@ def load_finetuned(path, folder):
     model.to(DEVICE).eval()
 
     @torch.no_grad()
-    def predict(seqs, batch_size=32):
-        probs = []
+    def run(seqs, batch_size=32):
+        logits = []
         for i in range(0, len(seqs), batch_size):
             enc = tokenizer(seqs[i:i + batch_size], padding=True, return_tensors="pt")
-            logits = model(enc["input_ids"].to(DEVICE), enc["attention_mask"].to(DEVICE))
-            probs.extend(torch.sigmoid(logits).float().cpu().tolist())
-        return probs
-    return predict
+            logits.extend(model(enc["input_ids"].to(DEVICE), enc["attention_mask"].to(DEVICE)).float().cpu().tolist())
+        return logits
+    return run
 
 
 LOADERS = {"logreg": load_logreg, "bilstm": load_bilstm,
@@ -182,9 +186,12 @@ LOADERS = {"logreg": load_logreg, "bilstm": load_bilstm,
 
 # ---------------------------------------------------------------- one object per model
 class AlejandroModel:
-    """predict(sequence) and batch_predict(sequences), like the other models in the team app."""
+    """predict(sequence) and batch_predict(sequences), like the other models in the team app.
 
-    supports_features = False  # no k-mer table (the team app checks this)
+    Explanations (the same displays as the team app):
+    - logistic regression: predict_with_features() -> the k-mers that push toward or away from promoter
+    - BiLSTM and DNABERT-2: explain() -> one importance score per letter (in-silico mutagenesis)
+    """
 
     def __init__(self, name, entry, folder=FOLDER):
         self.name, self.entry, self.folder = name, entry, Path(folder)
@@ -192,15 +199,19 @@ class AlejandroModel:
         self.details = entry["settings"]
         self.data = entry.get("data")
         self.dev_mcc, self.test_mcc = entry["dev_mcc"], entry["test_mcc"]
-        self._predict = None  # loaded the first time it is needed
+        self.supports_features = entry["kind"] == "logreg"  # the team app then shows the k-mer table
+        self._run = None  # loaded the first time it is needed
+
+    def logits(self, sequences):
+        if self._run is None:
+            self._run = LOADERS[self.entry["kind"]](self.folder / self.entry["file"], self.folder)
+        return np.asarray(self._run(list(sequences)), dtype=float)
 
     def predict_proba(self, sequences):
-        if self._predict is None:
-            self._predict = LOADERS[self.entry["kind"]](self.folder / self.entry["file"], self.folder)
-        return self._predict(list(sequences))
+        return 1 / (1 + np.exp(-self.logits(sequences)))
 
     def unload(self):
-        self._predict = None
+        self._run = None
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -217,6 +228,45 @@ class AlejandroModel:
             "prediction": [int(p >= THRESHOLD) for p in probs],
             "probability": probs,
         })
+
+    def predict_with_features(self, sequence, top_n=15):
+        """Logistic regression only: prediction + the k-mers with the largest contributions.
+
+        contribution = k-mer value (TF-IDF or count) x weight, and
+        logit = intercept + sum of all contributions (so the table is the exact explanation).
+        """
+        seq = clean(sequence)
+        result = self.predict(seq)
+        pipeline = self._run.pipeline  # loaded by predict() above
+        vectorizer, scaler, lr = pipeline[0], pipeline[1], pipeline[-1]
+        x = vectorizer.transform([seq]).tocsr()
+        weights = lr.coef_[0] / scaler.scale_  # the scaler only divides each feature by a constant
+        kmers = vectorizer.get_feature_names_out()
+        rows = [{"kmer": kmers[j], "tfidf": float(v), "coef": float(weights[j]),
+                 "contribution": float(v * weights[j])} for j, v in zip(x.indices, x.data)]
+        rows.sort(key=lambda r: -abs(r["contribution"]))
+        for r in rows:
+            r["direction"] = "supports" if r["contribution"] > 0 else "opposes"
+        result.update(top_contributing=rows[:top_n], total_features_present=len(rows))
+        return result
+
+    def explain(self, sequence, batch_size=None):
+        """In-silico mutagenesis: change each letter to each of the other 3 letters and measure how
+        much the logit drops. Positive = the letter supports PROMOTER; negative = it opposes it."""
+        seq = clean(sequence)
+        original = self.logits([seq])[0]
+        mutants, position = [], []
+        for i, letter in enumerate(seq):
+            for other in "ACGT":
+                if other != letter:
+                    mutants.append(seq[:i] + other + seq[i + 1:])
+                    position.append(i)
+        drop = original - self.logits(mutants)
+        per_base = np.zeros(len(seq))
+        count = np.zeros(len(seq))
+        np.add.at(per_base, position, drop)
+        np.add.at(count, position, 1)
+        return {"per_base": (per_base / np.maximum(count, 1)).tolist(), "covered": len(seq)}
 
 
 def load_alejandro_models(folder=FOLDER):
