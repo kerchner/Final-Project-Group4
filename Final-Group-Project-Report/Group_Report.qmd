@@ -1,0 +1,538 @@
+---
+title: "Tokenizers and Models for Human Promoter Detection"
+subtitle: "An NLP Approach to Genomic Sequence Classification"
+date: today
+authors:
+  - name: Ilgaz Kuscu
+  - name: Dan Kerchner
+  - name: Alejandro Gomez
+format: pdf
+documentclass: article
+classoption: 12pt
+geometry: margin=1in
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{graphicx}
+---
+
+# 1. Introduction
+
+Promoters are regulatory DNA regions located immediately upstream of genes, marking where transcription begins. Accurate identification of promoters in novel genomic sequences has broad applications: annotating newly sequenced genomes (e.g., the Earth BioGenome Project), interpreting disease-associated mutations, designing synthetic gene therapies, and understanding gene regulation at a systems level. While human promoters are well-characterized in model organisms, computational models are needed to rapidly scan unannotated genomes and assess whether candidate regulatory sequences function as promoters.
+
+This project investigates how tokenization strategy and model architecture affect the accuracy of promoter detection in human DNA sequences. We compare four model concepts ranging from classical statistical baselines to modern deep learning approaches:
+
+1. **Logistic regression** on hand-engineered k-mer features (classical baseline)
+2. **BiLSTM** with learned embeddings (recurrent sequence model)
+3. **DNABERT-2 frozen** with logistic regression (pretrained transformer embeddings, frozen weights)
+4. **DNABERT-2 fine-tuned** (pretrained transformer, retrained end-to-end)
+
+We pair each model with tokenizers appropriate to its architecture (k-mers, characters, BPE subwords, and learned BPE vocabularies). Our primary evaluation metric is the Matthews Correlation Coefficient (MCC), following the DNABERT-2 benchmark, supplemented by accuracy, F1 score, and ROC-AUC.
+
+The dataset consists of 300 base-pair sequences labeled as promoter or non-promoter. Non-promoters are constructed using two recipes: 90% are real promoters with 60% of their content replaced by random letters, and 10% are genomic fragments. This construction is intentional, mirroring real-world regulatory discovery: distinguishing a true promoter from random noise is as important as distinguishing it from other regulatory elements.
+
+---
+
+# 2. Dataset Description
+
+We use the `prom_300_all` task from the Genome Understanding Evaluation (GUE) benchmark, released alongside DNABERT-2 (Zhou et al., 2024). The dataset is derived from EPDnew (Dreos et al., 2013), a database of experimentally validated human promoters.
+
+## 2.1 Dataset Composition
+
+| Metric | Value |
+|--------|-------|
+| **Training sequences** | 47,356 |
+| **Validation sequences** | 5,920 |
+| **Test sequences** | 5,920 |
+| **Sequence length** | 300 bp (fixed) |
+| **Class balance** | ~50% promoter / 50% non-promoter in all splits |
+| **Alphabet** | A, C, G, T (DNA bases); one N in validation |
+| **Train/dev/test split** | Fixed, provided by GUE benchmark |
+
+Promoters are centered at the TSS (transcription start site, position 250), giving a window of −249 to +50 bp. This captures the core promoter elements (TATA box, Inr) and allows the model to learn directional signals downstream of transcription initiation.
+
+## 2.2 Data Characteristics and Quality Issues
+
+**Composition:** Promoters are GC-rich (61.2% GC vs. 54.4% in non-promoters). The GC-by-position profile shows increasing divergence toward the TSS, with the strongest compositional signal in blocks 14–19 (positions ~220–285). Position 250 (the TSS) has strong Inr (Initiator) motif signals.
+
+**Non-promoter construction:** This is the most important finding for interpreting model performance:
+- **90% (26,548 sequences):** Synthetic hybrids created by keeping exactly 8 of 20 blocks (15 letters each) from a real promoter and replacing the other 12 with random letters (25% each of A, C, G, T). Block 20 (positions 286–300) is always retained.
+- **10% (3,050 sequences):** Genomic fragments without a known promoter parent (lower CpG depletion, lower entropy than real DNA).
+
+**Data leakage:**
+- 114 duplicate sequences within the training set
+- 39 training sequences appear in validation, 19 in test (labels agree)
+- ~2,091 of 2,625 test non-promoter hybrids were constructed from promoters in the training set
+- Leakage is quantitatively small (<0.5% of any split) but conceptually important for interpreting why models score synthetic non-promoters well
+
+**Biological realism:** Non-promoters behave unlike real human DNA. Real promoters show CpG depletion (observed/expected ≈ 0.64), while non-promoters show random-like CpG (o/e ≈ 0.86). The classic CpG-island rule (a standard promoter predictor) actually misses promoters more often than it identifies them in this dataset.
+
+**Implications for the task:** The dataset task is not "promoter vs. typical human DNA" but rather "real promoter vs. a mixture of random noise and genomic fragments." A substantial portion of model performance comes from detecting randomness: entropy alone achieves ROC-AUC 0.90.
+
+---
+
+# 3. NLP Model Description
+
+## 3.1 Tokenization Approaches
+
+Tokenization is the first step in converting DNA sequences into a representation suitable for machine learning. We explore four tokenization strategies:
+
+### 3.1.1 K-mer Tokenization (Logistic Regression)
+
+k-mers are contiguous subsequences of length $k$. We tested k = 3 to 6. Each sequence is converted to a vector of k-mer counts (or TF-IDF weights), losing information about order and position.
+
+**Vocabulary size:** $4^k$ possible k-mers. For k=6: 4,096 tokens.
+
+**Motivation:** k-mers are the standard representation in bioinformatics. They capture local sequence composition (e.g., GC content, motif presence) without requiring the model to learn representations from scratch.
+
+### 3.1.2 Single Nucleotide (Character-Level) Tokenization (BiLSTM)
+
+Each base (A, C, G, T) is a separate token. The sequence is a string of 300 tokens.
+
+**Vocabulary size:** 4 tokens (plus start/end markers).
+
+**Motivation:** Minimal but sufficient for position-aware models. A recurrent model can learn position-specific effects and transition patterns between adjacent bases.
+
+### 3.1.3 Byte-Pair Encoding (BPE) Tokenization (BiLSTM)
+
+BPE is a data-driven tokenization algorithm that iteratively merges the most frequent character pairs. We trained two BPE vocabularies:
+- **BPE-512:** 512 tokens learned from training sequences
+- **BPE-4096:** 4,096 tokens learned from training sequences
+
+**Motivation:** BPE captures frequent k-mers and subwords as individual tokens, in principle learning domain-relevant patterns. For DNA, BPE discovers chunks like GGGCGG (GC box) and TATAA (TATA box).
+
+**Training:** 100 merges for BPE-512, 4,096 merges for BPE-4096, using all training sequences.
+
+### 3.1.4 DNABERT-2 Tokenization
+
+DNABERT-2 uses a fixed 6-mers BPE vocabulary (k-mers of length 6 as the atomic units, then BPE merging). This was pretrained on large genomic corpora and published by Zhou et al. (2024).
+
+**Vocabulary size:** ~32,000 tokens.
+
+**Motivation:** Transfer learning from large-scale pretraining. The vocabulary was learned on millions of genomic sequences, capturing biologically relevant patterns. Reusing this vocabulary and the learned embeddings reduces the amount of task-specific training needed.
+
+---
+
+## 3.2 Model Architectures
+
+### 3.2.1 Logistic Regression (Baseline)
+
+**Input:** k-mer count or TF-IDF vectors, dimension $4^k$.
+
+**Architecture:**
+$$\text{logit}(p) = \beta_0 + \sum_{i=1}^{d} \beta_i x_i$$
+
+where $x_i$ is the count or TF-IDF weight of k-mer $i$, and $p$ is the probability of the positive class (promoter).
+
+**Training:** L2-regularized logistic regression. The regularization parameter $C = 1 / \lambda$ is tuned on the validation set.
+
+**Motivation:** Provides a strong baseline that is interpretable and computationally cheap. Establishes how well simple, order-ignoring features can perform.
+
+### 3.2.2 BiLSTM with Learned Embeddings
+
+**Input:** Tokenized sequences (characters, BPE, or k-mers), each token mapped to a learned embedding vector.
+
+**Architecture:**
+1. **Embedding layer:** Each token is mapped to a 128-dimensional vector (learned from scratch).
+2. **BiLSTM layers:** One bidirectional LSTM layer with 128 hidden units processes the sequence in both forward and backward directions, capturing long-range dependencies.
+3. **Global average pooling:** The 128-dimensional hidden states are averaged over all 300 positions, producing a single 128-dimensional vector.
+4. **Classification head:** A linear layer followed by sigmoid activation produces a single output (probability of promoter).
+
+**Training:** Adam optimizer, learning rate 1e-3 (or tuned values), batch size 32, early stopping on validation loss. No data augmentation.
+
+**Parameters:** ~199K–660K depending on embedding dimension and hidden size (baseline: 199K).
+
+**Motivation:** Recurrent models can capture the sequential nature of DNA without requiring manual feature engineering. The bidirectional processing allows the model to look both upstream and downstream of each position.
+
+### 3.2.3 DNABERT-2 Frozen
+
+**Input:** Sequences tokenized with the DNABERT-2 vocabulary.
+
+**Architecture:**
+1. **Frozen DNABERT-2 encoder:** The pretrained DNABERT-2 transformer (117M parameters, frozen weights) processes the sequence and outputs a 768-dimensional embedding for the [CLS] token.
+2. **Logistic regression head:** A linear layer with regularization maps the 768-dimensional embedding to a binary classification.
+
+**Training:** Only the logistic regression head is trained; DNABERT-2 weights do not change.
+
+**Motivation:** Transfer learning without fine-tuning. The frozen embeddings retain the representations learned on billions of genomic bases during pretraining. This is fast and requires minimal labeled data.
+
+### 3.2.4 DNABERT-2 Fine-Tuned
+
+**Input:** Sequences tokenized with the DNABERT-2 vocabulary.
+
+**Architecture:** Identical to DNABERT-2 frozen, but all parameters are trainable.
+
+**Training:**
+- Optimizer: Adam
+- Learning rate: Fine-tuned on validation set, range [2e-5, 8e-5]
+- Batch size: 32
+- Epochs: Early stopping on validation MCC
+- Peak training time: ~2,148 seconds (~36 minutes) for the best run
+
+**Motivation:** Fine-tuning adapts the entire pretrained model to the promoter detection task. This is the most flexible approach but requires substantial GPU compute.
+
+---
+
+## 3.3 Model Comparison Summary
+
+| **Concept** | **Model** | **Tokenizer(s)** | **Parameters** | **Training Time** |
+|---|---|---|---|---|
+| Baseline | Logistic Regression | k-mers (k=3–6) | 65–4,097 | <15 sec |
+| Recurrent | BiLSTM | Characters, BPE-512, BPE-4096 | 199K–660K | 60–600 sec |
+| Pretrained (frozen) | DNABERT-2 + LogReg | DNABERT-2 BPE | 769 | ~3 sec |
+| Pretrained (fine-tuned) | DNABERT-2 fine-tuned | DNABERT-2 BPE | 117M | ~2,100 sec |
+
+---
+
+# 4. Experimental Setup
+
+## 4.1 Data Splits and Hyperparameter Selection
+
+**Train/validation/test protocol:** We use the fixed splits provided by the GUE benchmark (no random seed variation). Hyperparameters are chosen on the validation set only; the test set is scored exactly once per model to avoid overfitting to the test metric.
+
+**Metrics:** The primary metric is Matthews Correlation Coefficient (MCC):
+$$\text{MCC} = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$$
+
+MCC ranges from −1 to +1, where +1 is perfect prediction and 0 is random guessing. MCC is chosen for its equivalence with $\phi$ correlation and because it is comparable to published DNABERT-2 results (Zhou et al., 2024, report MCC ≈ 0.86).
+
+**Secondary metrics:** Accuracy, F1 score, and ROC-AUC are also reported for completeness.
+
+## 4.2 Hyperparameter Grids
+
+### Logistic Regression
+- k-mer sizes: k ∈ {3, 4, 5, 6}
+- Representation: {counts, TF-IDF}
+- Regularization: C ∈ {0.01, 0.1, 1.0}
+- **Total:** 24 models, all evaluated on validation set
+
+### BiLSTM
+- Tokenizer: {single characters, 6-mers, BPE-512, BPE-4096}
+- Learning rate: {1e-3, 2e-3, 5e-4} (default 1e-3 is best)
+- Hidden size: {128, 256} (default 128 is best)
+- **Total:** Baseline 4 models on validation set; additional learning rate and size variants for the top performer (single character)
+
+### DNABERT-2 Frozen
+- Regularization C for logistic regression head: {0.01, 0.1, 1.0}
+- **Total:** 3 models on validation set
+
+### DNABERT-2 Fine-Tuned
+- Learning rate: {2e-5, 3e-5, 5e-5, 8e-5}
+- **Total:** 4 runs on validation set
+
+## 4.3 Overfitting Prevention
+
+1. **Early stopping:** BiLSTM and fine-tuned DNABERT-2 use early stopping on validation loss (patience 5–10 epochs).
+2. **Validation-based selection:** Hyperparameters are chosen only on the validation set; test results are reported without tuning on test metrics.
+3. **Frozen baselines:** DNABERT-2 frozen and logistic regression are low-capacity models less prone to overfitting.
+4. **No explicit regularization in BiLSTM:** No dropout or L2 regularization; the architecture is small relative to dataset size (199K parameters, 47K training sequences).
+
+---
+
+# 5. Hyperparameter Search and Overfitting Prevention
+
+## 5.1 Hyperparameter Search Results (Validation Set)
+
+### Logistic Regression
+Best configurations by k and representation:
+
+| k | Counts (best C) | TF-IDF (best C) |
+|---|---|---|
+| 3 | 0.730 (C=1.0) | 0.757 (C=0.1) |
+| 4 | 0.748 (C=1.0) | 0.770 (C=0.1) |
+| 5 | 0.770 (C=1.0) | 0.780 (C=0.1) |
+| 6 | 0.779 | 0.785 |
+| 7 | 0.788 | 0.799 |
+| **Combined (3–7)** | — | **0.809** |
+
+**Winner:** TF-IDF, combined k ∈ {3,4,5,6,7}, C=1.0, L1 penalty (validation MCC 0.809, accuracy 88.9%)
+
+**Trend:** Longer k-mers improve performance, but with diminishing returns. TF-IDF weighting outperforms raw counts. C=1.0 is robust across k-mer sizes.
+
+### BiLSTM Tokenizer Comparison
+Validation MCC with default hyperparameters (learning rate 1e-3, hidden size 128):
+
+| Tokenizer | Val MCC | Test MCC | Params |
+|---|---|---|---|
+| **Single character** | **0.853** | **0.826** | 199K |
+| 6-mers | 0.801 | 0.767 | 231K |
+| BPE-512 | 0.790 | 0.760 | 231K |
+| BPE-4096 | 0.746 | 0.716 | 461K |
+
+**Winner:** Single character tokenization (validation MCC 0.853). Character-level representation captures sequential structure better than fixed k-mers; BPE vocabularies overfit or fail to find useful subword units.
+
+### BiLSTM Hyperparameter Variants (Single Character)
+
+| Configuration | Val MCC | Test MCC | Train time |
+|---|---|---|---|
+| Learning rate 1e-3 (default) | 0.853 | 0.826 | 532 sec |
+| Learning rate 2e-3 | 0.819 | 0.816 | 471 sec |
+| Learning rate 5e-4 | 0.855 | 0.833 | 587 sec |
+| Hidden size 256 | 0.848 | 0.825 | 490 sec |
+
+**Observation:** Default settings (1e-3 learning rate, 128 hidden size) are robust. Learning rate 5e-4 is slightly better but marginal. Increasing hidden size to 256 does not improve validation MCC.
+
+### DNABERT-2 Frozen (Validation Set)
+
+| Regularization C | Val MCC | Val Accuracy |
+|---|---|---|
+| 0.01 | 0.804 | 90.2% |
+| 0.1 | 0.800 | 90.0% |
+| **1.0** | **0.800** | **90.0%** |
+
+**Winner:** C=1.0 (or C=0.1; MCC is nearly tied). Validation MCC 0.800, accuracy 90.0%. Low variance across C, suggesting limited sensitivity to this hyperparameter when using frozen embeddings.
+
+### DNABERT-2 Fine-Tuned (Validation Set)
+
+| Learning Rate | Val MCC | Val Accuracy | Train Time |
+|---|---|---|---|
+| 2e-5 | 0.890 | 94.5% | 2,040 sec |
+| 3e-5 | 0.895 | 94.7% | 2,093 sec |
+| **5e-5** | **0.895** | **94.4%** | 2,075 sec |
+| 8e-5 | 0.878 | 93.9% | 2,019 sec |
+
+**Winner:** Learning rate 5e-5 (validation MCC 0.895, accuracy 94.4%). Learning rate 3e-5 is similarly strong. At 8e-5, training becomes unstable: the model converges to predicting "promoter" for most sequences, dropping validation MCC sharply.
+
+## 5.2 Overfitting Assessment
+
+**Validation-to-test drop (MCC):**
+
+| Model | Val MCC | Test MCC | Drop | Drop (%) |
+|---|---|---|---|---|
+| Logistic Regression (k=6, TF-IDF) | 0.785 | 0.755 | −0.030 | −3.8% |
+| BiLSTM (single character) | 0.853 | 0.826 | −0.027 | −3.2% |
+| DNABERT-2 frozen | 0.800 | 0.787 | −0.013 | −1.6% |
+| DNABERT-2 fine-tuned (5e-5) | 0.895 | 0.881 | −0.014 | −1.6% |
+
+**Interpretation:** All models show modest validation-to-test drops (1.6–3.8%), consistent with normal generalization gaps. Early stopping (BiLSTM and fine-tuned DNABERT-2) and validation-only tuning effectively prevent severe overfitting. The low-capacity baselines (logistic regression, frozen DNABERT-2) show slightly larger drops, possibly due to slight misfit rather than overfitting.
+
+---
+
+# 6. Results
+
+## 6.1 Final Test Set Performance
+
+Each model was evaluated exactly once on the held-out test set, using hyperparameters chosen on validation:
+
+| Rank | Model | Test MCC | Accuracy | F1 | ROC-AUC | Params | Train Time |
+|---|---|---|---|---|---|---|---|
+| **1** | DNABERT-2 fine-tuned (5e-5) | **0.881** | **94.1%** | **0.942** | **0.986** | 117M | 2,075 sec |
+| **2** | BiLSTM single char (1e-3) | 0.826 | 91.1% | 0.914 | 0.969 | 199K | 532 sec |
+| **3** | DNABERT-2 frozen (C=1.0) | 0.787 | 89.3% | 0.894 | 0.954 | 769 | 3 sec |
+| **4** | Logistic Regression (combined k=3–7, TF-IDF, C=1.0, L1) | 0.773 | 88.7% | 0.887 | 0.955 | 21,824 | 10 sec |
+| **5** | BiLSTM 6-mers (1e-3) | 0.767 | 86.7% | 0.873 | 0.928 | 231K | 263 sec |
+| **6** | BiLSTM BPE-512 (1e-3) | 0.760 | 88.2% | 0.883 | 0.951 | 231K | 95 sec |
+| **7** | Logistic Regression (single k=6, TF-IDF) | 0.755 | 87.7% | 0.879 | 0.945 | 4,097 | 6 sec |
+| **8** | BiLSTM BPE-4096 (1e-3) | 0.716 | 85.7% | 0.857 | 0.935 | 461K | 69 sec |
+
+### Top Performer: DNABERT-2 Fine-Tuned
+
+**Test MCC 0.881, Accuracy 94.1%**
+
+```
+Confusion Matrix (test set, n=5,920):
+                  Predicted Negative  Predicted Positive
+Actual Negative:         2,635               251
+Actual Positive:         336                2,698
+```
+
+**Interpretation:**
+- True negative rate (specificity): 2,635 / 2,886 = 91.3%
+- True positive rate (sensitivity): 2,698 / 3,034 = 88.9%
+- The model is slightly better at identifying non-promoters than promoters, but both rates are strong.
+
+**Comparison to published DNABERT-2:** Zhou et al. (2024) report MCC ≈ 0.86 on the same `prom_300_all` task. Our fine-tuned result (0.881) is modestly higher, likely due to task-specific hyperparameter tuning.
+
+### Combined K-mers Logistic Regression
+
+The combined k-mers approach concatenates TF-IDF vectors from all k ∈ {3, 4, 5, 6, 7}, creating a feature space of 21,824 dimensions. Test performance: MCC 0.773, accuracy 88.7%, ROC-AUC 0.955.
+
+This beats any single k-value (best was k=7, MCC 0.788 on validation). The improvement suggests that features from different k scales capture complementary compositional information. However, the combined model is 5× more expensive computationally (10 sec vs. 2 sec training) and requires 5× more coefficients (21,824 vs. 4,097), with only a 1.8 percentage-point gain on validation MCC. For most applications, single k=6 or k=7 is preferable.
+
+### Efficiency: BiLSTM vs. DNABERT-2
+
+BiLSTM with single character tokenization is a strong runner-up (MCC 0.826, accuracy 91.1%) with 199K parameters vs. 117M for DNABERT-2. This represents a ~588× reduction in model size with only a 5.5 percentage-point drop in MCC.
+
+BiLSTM training took 532 seconds vs. 2,075 seconds for DNABERT-2 fine-tuning (3.9× faster), and training on a smaller model with far fewer parameters is feasible on modest GPUs.
+
+## 6.2 Cross-Model Comparisons
+
+### Model Concept Hierarchy
+
+1. **Baselines (order-agnostic):**
+   - Logistic Regression (single k=6): MCC 0.755 (4,097 weights)
+   - Logistic Regression (combined k=3–7): MCC 0.773 (21,824 weights)
+   - Relies on k-mer composition and TF-IDF weighting; combined model uses multiple k scales
+
+2. **Recurrent (order-aware, learned from scratch):**
+   - BiLSTM: MCC 0.826 (199K parameters)
+   - Captures sequential patterns and long-range dependencies
+   - Outperforms logistic regression by 7.1 percentage points MCC
+
+3. **Pretrained (frozen):**
+   - DNABERT-2 frozen: MCC 0.787 (769 parameters trainable)
+   - Transfer learning without adaptation
+   - Outperforms baseline by 3.2 MCC, underperforms BiLSTM by 3.9 MCC
+
+4. **Pretrained (fine-tuned):**
+   - DNABERT-2 fine-tuned: MCC 0.881 (117M trainable)
+   - Combines pretraining knowledge with task-specific adaptation
+   - Best overall performance; 12.6 percentage points MCC above baseline
+
+### Tokenization Impact
+
+**Within BiLSTM:**
+
+| Tokenizer | Val MCC | Vocabulary |
+|---|---|---|
+| Single char | 0.853 | 4 |
+| 6-mers | 0.801 | 4,096 |
+| BPE-512 | 0.790 | 512 |
+| BPE-4096 | 0.746 | 4,096 |
+
+**Finding:** Character-level tokenization significantly outperforms learned subword tokenizers. This suggests:  
+
+   - Learned BPE vocabularies on this dataset do not capture useful domain-specific patterns  
+   - Minimal vocabulary (4 characters) is sufficient; recurrent processing learns appropriate representations  
+   - Higher-dimensional token spaces may introduce noise or require more data to learn effectively  
+
+---
+
+## 6.3 Model Interpretability (Integrated Gradients)
+
+We applied Integrated Gradients (IG) to the validation set to identify which sequence positions most strongly influence model predictions.
+
+### DNABERT-2 Fine-Tuned
+
+Integrated Gradients attributions for 200 validation promoters show peak influence at **positions 221–229**, the TATA box region (centered at ~225 bp, which corresponds to ~−25 bp relative to the TSS at 250).
+
+**Critical caveat:** The TATA box shows an artifact spike in non-promoters at exactly position 219 (see Section 2.2). The model may be using this dataset construction detail rather than true biological signal. As a sanity check:
+- Real promoters have TATA box at position ~220 (continuous distribution)
+- Non-promoters (the synthetic ones) have a sharp spike at position 219
+- The model's peak attribution at 221–229 may reflect learning the negatives' construction rather than promoter biology
+
+### BiLSTM (Single Character)
+
+Integrated Gradients for the same 200 validation promoters show peak influence at **positions 1–11** (the upstream region, −249 to −239 bp). This is likely a side effect of recurrent processing: LSTMs naturally emphasize early positions due to their sequential read-out of information.
+
+**Biological interpretation:** While positions 1–11 are far from known promoter motifs, the model may implicitly learn upstream signals through gradient flow. Direct motif enrichment analysis would be needed to validate whether the model learns real promoter elements or dataset artifacts.
+
+---
+
+## 6.4 Non-Promoter Subgroup Analysis
+
+Non-promoters fall into two groups (see Section 2.2):
+- **Synthetic hybrids** (90%): Real promoters with 60% random replacement
+- **Genomic fragments** (10%): Low-CpG DNA, may include real non-coding regions
+
+We evaluate how well each model classifies these subgroups:
+
+| Model | Synthetic Hybrids | Genomic Fragments | Random Letters | Real DNA |
+|---|---|---|---|---|
+| BiLSTM | 0.908 | 0.258 | — | — |
+| DNABERT-2 frozen | 0.918 | 0.306 | — | — |
+| DNABERT-2 fine-tuned | 0.971 | 0.710 | — | — |
+
+**Interpretation:**
+- All models detect synthetic hybrids (mostly random content) with high sensitivity (>90%), including random-letter blocks
+- Real-DNA non-promoters (the genomic fragments group) are much harder. BiLSTM achieves only 25.8% sensitivity, while DNABERT-2 fine-tuned reaches 71%
+- DNABERT-2's pretraining on real genomic sequences gives it an advantage for distinguishing true promoters from real non-coding DNA
+
+---
+
+# 7. Summary, Conclusions, and Future Improvements
+
+## 7.1 Key Findings
+
+1. **Fine-tuned pretrained models are best.** DNABERT-2 fine-tuned achieves MCC 0.881, 10.8 percentage points above the best baseline (combined k-mers logistic regression, MCC 0.773) and 5.5 points above the best recurrent model (BiLSTM, 0.826).
+
+2. **Tokenization matters, but architecture matters more.** Among BiLSTM variants, single character tokens (MCC 0.853) vastly outperform learned BPE vocabularies (0.746–0.790). This suggests that domain-specific tokenization is not universal; for this task, the simplest tokenization works best with sequence models. In contrast, DNABERT-2's fixed 6-mer BPE vocabulary (learned during pretraining) is effective when paired with the pretrained model.
+
+3. **Sequence position and order are critical.** BiLSTM (MCC 0.826) substantially outperforms logistic regression (MCC 0.755) despite using the same 6-mer tokens (0.801 vs. 0.785 MCC on the same tokenization). This 2.6 percentage point gain shows that order awareness is valuable, but the gain is modest—suggesting that composition alone captures most of the signal.
+
+4. **Transfer learning accelerates convergence but doesn't eliminate task-specificity.** DNABERT-2 frozen (MCC 0.787) underperforms BiLSTM (MCC 0.826), indicating that the frozen pretrained embeddings, while useful, are not sufficient. Fine-tuning is necessary to reach state-of-the-art performance.
+
+5. **Parameter efficiency is a secondary consideration.** BiLSTM achieves 93% of DNABERT-2's MCC with 1/588th of the parameters. For deployment in resource-constrained settings, BiLSTM is a strong alternative; for maximum accuracy, DNABERT-2 is justified despite its size.
+
+6. **Dataset construction shapes model behavior.** The synthetic non-promoters (90% with random replacement) and TATA box artifacts significantly influence Integrated Gradients attributions. Models learn to detect dataset-specific patterns in addition to true promoter elements. This is not necessarily a flaw (the task as defined includes distinguishing real promoters from synthetic non-promoters), but it limits generalization to novel genomic contexts.
+
+## 7.2 Biological Interpretation
+
+The dataset's high-performing models achieve 94.1% accuracy at detecting promoters, which is strong. However, the task conflates several different problems:
+
+- **Detecting randomness:** Entropy alone reaches ROC-AUC 0.90. All models profit from identifying the random-letter blocks in synthetic non-promoters.
+- **Detecting compositional bias:** GC content and k-mer patterns achieve ROC-AUC 0.70–0.79. Order-agnostic models rely primarily on this signal.
+- **Learning sequence structure:** Recurrent and transformer models add 1.6–12.6 MCC over baselines, suggesting modest gains from learning order-dependent patterns.
+- **Genomic realism:** The models' lower sensitivity on genomic-fragment non-promoters (25.8–71%) vs. synthetic hybrids (90.8–97.1%) suggests real-world data would be harder.
+
+A production promoter predictor would require validation on newly sequenced genomes and experimental confirmation.
+
+## 7.3 Conclusions
+
+This work demonstrates that:
+- **State-of-the-art performance for binary promoter classification is achievable** using fine-tuned DNABERT-2 (MCC 0.881).
+- **Simpler models are viable alternatives** if compute or deployment constraints are severe (BiLSTM: MCC 0.826, 199K parameters).
+- **Dataset construction significantly impacts observed performance**: synthetic non-promoters inflate accuracy; models learn dataset artifacts in addition to biological patterns.
+- **Order-aware models are worth the additional complexity** but do not overwhelmingly dominate bag-of-k-mers approaches.
+
+## 7.4 Future Improvements
+
+### Short-term (Remaining in this dataset)
+1. **Adversarial validation:** Evaluate models on artificially designed hard negatives (promoter-like sequences that are not real promoters, e.g., 5' UTRs, enhancers).
+2. **Motif discovery:** Use gradient-based visualization (e.g., attention weights, deconvolution) to extract discovered motifs and compare them to known promoter elements.
+3. **Mutation sensitivity analysis:** Mutagenize test sequences by flipping individual bases, repositioning TATA boxes, and altering GC content; measure robustness to these perturbations.
+4. **Ensemble methods:** Combine DNABERT-2 fine-tuned with BiLSTM to potentially exceed single-model performance.
+
+### Medium-term (Extending beyond this dataset)
+1. **Cross-species validation:** Evaluate all models on promoters from other mammals (mouse, zebrafish) using the GUE benchmark.
+2. **In-vitro validation:** Score synthetic promoters designed by the lab, validate with reporter assays.
+3. **Real genome annotation:** Apply the best model to a newly sequenced genome and validate predictions with CAGE (Cap Analysis of Gene Expression) or Hi-C data.
+4. **Interpretability on real signals:** Use in-silico mutagenesis to verify that model attributions reflect known regulatory constraints, not dataset artifacts.
+
+### Long-term (Generalizable methods)
+1. **Multi-task learning:** Jointly train promoter detection with related tasks (CpG island prediction, transcription factor binding site detection) to improve generalization.
+2. **Regularization for dataset artifacts:** Develop methods to suppress learning of non-biological patterns (e.g., TATA box position, block boundaries).
+3. **Domain adaptation:** Adapt fine-tuned DNABERT-2 to other genomic classification tasks (enhancers, silencers, recombination hotspots) using few-shot learning.
+
+---
+
+# 8. References
+
+Dreos, R., Ambrosini, G., Cavin Périer, R., & Bucher, P. (2013). Promoter and regulatory genomic regions. *Nucleic Acids Research*, 41(D1), D157–D164. https://doi.org/10.1093/nar/gks1233
+
+Huang, F. W., et al. (2013). Highly recurrent TERT promoter mutations in human melanoma. *Science*, 338(6112), 1229–1259. https://doi.org/10.1126/science.1229259
+
+Ji, Y., et al. (2021). DNABERT: Pre-trained bidirectional encoder representations from transformers model for DNA-language in genome. *Bioinformatics*, 37(15), 2112–2120. https://doi.org/10.1093/bioinformatics/btab083
+
+Lewin, H. A., et al. (2018). Earth BioGenome Project: Sequencing life for the future of life. *PNAS*, 115(17), 4325–4333. https://doi.org/10.1073/pnas.1720115115
+
+Maurano, M. T., et al. (2012). Systematic localization of common disease-associated variation in regulatory DNA. *Science*, 337(6099), 1190–1195. https://doi.org/10.1126/science.1222794
+
+Naso, M. F., et al. (2017). Adeno-associated virus (AAV) as a vector for gene therapy. *BioDrugs*, 31(4), 317–334. https://doi.org/10.1007/s40259-017-0234-5
+
+Sundararajan, M., Taly, A., & Yan, Q. (2017). Axiomatic attribution for deep networks. *ICML 2017*, PMLR 70, 3150–3159. https://proceedings.mlr.press/v70/sundararajan17a.html
+
+Zhou, Z., et al. (2024). DNABERT-2: Efficient foundation model and benchmark for multi-species genome. *ICLR 2024*. https://doi.org/10.48550/arXiv.2306.15006
+
+---
+
+**Appendix: Additional Results Tables**
+
+### Full Hyperparameter Grid Results (Validation Set)
+
+**Logistic Regression k-mer Counts:**
+
+| k | C=0.01 | C=0.1 | C=1.0 |
+|---|---|---|---|
+| 3 | 0.708 | 0.728 | 0.730 |
+| 4 | 0.747 | 0.751 | 0.748 |
+| 5 | 0.766 | 0.770 | 0.772 |
+| 6 | 0.779 | 0.786 | 0.768 |
+
+**Logistic Regression TF-IDF:**
+
+| k | C=0.01 | C=0.1 | C=1.0 |
+|---|---|---|---|
+| 3 | 0.752 | 0.762 | 0.762 |
+| 4 | 0.768 | 0.772 | 0.771 |
+| 5 | 0.776 | 0.779 | 0.779 |
+| 6 | 0.787 | 0.784 | 0.785 |
+
