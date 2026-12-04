@@ -34,7 +34,7 @@ The dataset consists of 300 base-pair sequences labeled as promoter or non-promo
 
 # 2. Dataset Description
 
-We use the `prom_300_all` task from the Genome Understanding Evaluation (GUE) benchmark, released alongside DNABERT-2 (Zhou et al., 2024). The dataset is derived from EPDnew (Dreos et al., 2013), a database of experimentally validated human promoters.
+We use the `prom_300_all` task from the Genome Understanding Evaluation (GUE) benchmark, released alongside DNABERT-2 (Zhou et al., 2024). The dataset is derived from EPDnew (Dreos et al., 2013), a database of experimentally validated species-specific promoters (accessible at [https://epd.expasy.org/epd/EPDnew_database.php](https://epd.expasy.org/epd/EPDnew_database.php)).  Our study uses the human promoters data in EPDNew, made available through GUE.  The GUE dataset was downloaded from [https://drive.google.com/file/d/1uOrwlf07qGQuruXqGXWMpPn8avBoW7T-/view?usp=sharing](https://drive.google.com/file/d/1uOrwlf07qGQuruXqGXWMpPn8avBoW7T-/view?usp=sharing), via the link provided at [https://github.com/MAGICS-LAB/DNABERT_2/tree/main](https://github.com/MAGICS-LAB/DNABERT_2/tree/main).
 
 ## 2.1 Dataset Composition
 
@@ -63,6 +63,33 @@ Promoters are centered at the TSS (transcription start site, position 250), givi
 - 39 training sequences appear in validation, 19 in test (labels agree)
 - ~2,091 of 2,625 test non-promoter hybrids were constructed from promoters in the training set
 - Leakage is quantitatively small (<0.5% of any split) but conceptually important for interpreting why models score synthetic non-promoters well
+
+## 2.3 Data Cleaning
+
+The raw GUE benchmark data was cleaned using `data_cleaning.R` (Dan's implementation) to remove redundancy and inconsistencies:
+
+1. **Remove train-to-dev/test leakage (39 dev + 20 test rows):** Sequences appearing in multiple splits were removed from dev and test, keeping only the training set copies.
+
+2. **Remove dev-to-test leakage (1 row):** One sequence present in both dev and test (originally appearing in train) was removed from dev.
+
+3. **Handle duplicates within splits:**
+   - Duplicates with **inconsistent labels** (15 sequences): All copies were dropped. These represent data quality issues.
+   - Duplicates with **consistent labels** (22 rows in train): Collapsed to a single copy.
+
+4. **Remove non-DNA bases:** One sequence containing the nucleotide 'N' (in dev) was removed. The cleaned dataset contains only A, C, G, T.
+
+**Final dataset after cleaning:**
+
+| Split | Original | After Leakage Removal | After Duplicate Handling | After N Removal | Final |
+|---|---|---|---|---|---|
+| Train | 47,356 | 47,356 | 47,334 | 47,334 | 47,231 |
+| Dev | 5,920 | 5,880 | 5,879 | 5,878 | 5,878 |
+| Test | 5,920 | 5,901 | 5,901 | 5,901 | 5,898 |
+| **Total** | **59,196** | **59,137** | **59,114** | **59,113** | **59,007** |
+
+**Rows removed:** 189 total (103 from train, 42 from dev, 22 from test). The largest removal is train sequences duplicated in validation/test (60 rows) and inconsistent-label duplicates (15 rows).
+
+The cleaned data were written to `../data/prom_300_all/` for all downstream model training.
 
 **Biological realism:** Non-promoters behave unlike real human DNA. Real promoters show CpG depletion (observed/expected ≈ 0.64), while non-promoters show random-like CpG (o/e ≈ 0.86). The classic CpG-island rule (a standard promoter predictor) actually misses promoters more often than it identifies them in this dataset.
 
