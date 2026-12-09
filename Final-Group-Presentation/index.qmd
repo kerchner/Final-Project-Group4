@@ -37,6 +37,11 @@ Ilgaz Kuscu · Dan Kerchner · Alejandro Gomez
 :::
 ::::
 
+::: {.notes}
+(20 seconds, Dan) DNA is made of four nucleotides—A, C, G, T—whose order determines which proteins get built.
+:::
+
+
 ## Background: Central Dogma
 
 :::: {.columns}
@@ -54,6 +59,104 @@ _DNA --> RNA --> Proteins_
 :::
 ::::
 
+::: {.notes}
+(20 seconds, Dan) DNA → RNA → Proteins. Promoter regions control where and when transcription starts—that's why detecting them matters.
+:::
+
+
+## DNA as a Language: An NLP Perspective
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.smaller}
+
+**DNA ↔ Natural Language Parallels**
+
+* 4 nucleotides (A, C, G, T) vs. 26 letters
+* Codons (3 bp) encode amino acids; words encode meaning (but reading frame matters)
+* Long-range dependencies: Regulatory motifs (e.g., TATA box) must be at specific distances from the transcription start site
+* Motifs as n-grams: Recurrent DNA patterns vs. frequent word sequences in text
+* Bidirectionality: Transformers work because nucleotides "look at" distant context, like distant words in a sentence
+
+:::
+:::
+::: {.column width="50%"}
+
+::: {.notes}
+(45 seconds, Dan) DNA and language are mathematically similar—both sequential, context-dependent systems. DNA has 4 bases; motifs work like n-grams. Transformers excel at capturing long-range dependencies in both.
+:::
+
+
+
+```{=html}
+<svg viewBox="0 0 450 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- Title -->
+  <text x="225" y="30" font-size="18" font-weight="bold" text-anchor="middle">
+    DNA as a Formal Language
+  </text>
+
+  <!-- Left side: Natural Language -->
+  <text x="50" y="70" font-size="13" font-weight="bold" fill="#2E86AB">
+    Natural Language
+  </text>
+  <rect x="10" y="85" width="200" height="180" fill="#E8F4F8" stroke="#2E86AB" stroke-width="2" rx="4"/>
+
+  <text x="30" y="110" font-size="11" fill="#333" font-weight="bold">The quick brown fox</text>
+  <text x="30" y="130" font-size="10" fill="#555">↓ Tokenization ↓</text>
+  <text x="30" y="150" font-size="11" fill="#333">["The", "quick", "brown", "fox"]</text>
+
+  <text x="30" y="175" font-size="10" fill="#555">Context: "brown" depends on</text>
+  <text x="30" y="190" font-size="10" fill="#555">"quick" (adjective chain)</text>
+  <text x="30" y="205" font-size="10" fill="#555">Long-range: "fox" refers to</text>
+  <text x="30" y="220" font-size="10" fill="#555">"The" at distance</text>
+
+  <text x="30" y="245" font-size="10" font-weight="bold" fill="#2E86AB">Pattern: Adj Adj Noun</text>
+
+  <!-- Right side: DNA -->
+  <text x="260" y="70" font-size="13" font-weight="bold" fill="#A23B72">
+    DNA Sequence
+  </text>
+  <rect x="240" y="85" width="200" height="180" fill="#F4E8F8" stroke="#A23B72" stroke-width="2" rx="4"/>
+
+  <text x="260" y="110" font-size="11" fill="#333" font-weight="bold">GATCAATAAAATATA</text>
+  <text x="260" y="130" font-size="10" fill="#555">↓ Tokenization ↓</text>
+  <text x="260" y="150" font-size="11" fill="#333">["GAT", "CAAT", "AAAA", "TATA"]</text>
+
+  <text x="260" y="175" font-size="10" fill="#555">Context: "TATA" depends on</text>
+  <text x="260" y="190" font-size="10" fill="#555">position relative to TSS</text>
+  <text x="260" y="205" font-size="10" fill="#555">Long-range: promoter motifs</text>
+  <text x="260" y="220" font-size="10" fill="#555">must appear in correct spacing</text>
+
+  <text x="260" y="245" font-size="10" font-weight="bold" fill="#A23B72">Motif: TATA...CAAT...GAT</text>
+
+  <!-- Bottom: Key insight -->
+  <line x1="10" y1="285" x2="440" y2="285" stroke="#ccc" stroke-width="2"/>
+
+  <text x="225" y="310" font-size="12" font-weight="bold" text-anchor="middle" fill="#033c5a">
+    Why NLP Methods Transfer to DNA
+  </text>
+
+  <text x="20" y="335" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Recurrent structure:</tspan> Both have sequential dependencies
+  </text>
+  <text x="20" y="355" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Fixed alphabet:</tspan> Limited vocabulary, can be exhaustively learned
+  </text>
+  <text x="20" y="375" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Hierarchical patterns:</tspan> Characters → n-grams → motifs (like subwords → words)
+  </text>
+  <text x="20" y="395" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Context dependence:</tspan> Meaning encoded in local and distant positions
+  </text>
+  <text x="20" y="415" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Transformers excel:</tspan> Self-attention captures long-range dependencies
+  </text>
+</svg>
+```
+
+:::
+::::
+
 ## Background: Promoter Region
 
 
@@ -61,13 +164,18 @@ _DNA --> RNA --> Proteins_
 ::: {.column width="100%"}
 Why build a predictive model?
 
-* _Interpretability_ - Which sequence features (motifs) make a promoter a promoter?  
+* _Interpretability_ - Which sequence features (motifs) make a promoter a promoter?
 * Not all human promoters are catalogued, esp. tissue-specific and condition-specific promoters
 * Many other species are newly-sequenced; lab detection of promoter regions is slow/costly
 * ~90% of disease mutations occur in regulatory regions (such as promoters)
 
 :::
 ::::
+
+::: {.notes}
+(30 seconds, Dan) Promoters control where transcription begins. We need models because: catalogs are incomplete, lab detection is slow/expensive, and ~90% of disease mutations are in regulatory regions like promoters.
+:::
+
 
 
 ## Overview and Motivation
@@ -95,6 +203,11 @@ How do tokenization strategy and model architecture affect the accuracy (as MCC)
 :::
 ::::
 
+::: {.notes}
+(30 seconds, Dan) Does tokenization and model architecture affect accuracy? We compare four approaches: logistic regression, BiLSTM, DNABERT-2 frozen, and DNABERT-2 fine-tuned.
+:::
+
+
 ## Dataset
 
 :::: {.content-grid}
@@ -115,13 +228,18 @@ How do tokenization strategy and model architecture affect the accuracy (as MCC)
 | Sequences | 47,231 | 5,878 | 5,898 |
 | Promoters | ~50% | ~50% | ~50% |
 
-**Non-promoters:**  
-90% synthetic hybrids,  
+**Non-promoters:**
+90% synthetic hybrids,
 10% genomic fragments
 
 :::
 
 ::::
+
+::: {.notes}
+(20 seconds, Dan) 59,007 sequences, 300 bp each, perfectly balanced. Note: 90% of non-promoters are synthetic hybrids.
+:::
+
 
 ## 90% of non-promoters are partly randomized promoters {.ag-results .nostretch}
 
@@ -178,21 +296,27 @@ BRIDGE TO NEXT SLIDE: now the models, starting with how we split and tokenized t
 
 **K-mer Tokenization**
 
-- Token size: k bp ($k \in \{3, 4, 5, 6, 7\}$)  
+- Token size: k bp ($k \in \{3, 4, 5, 6, 7\}$)
 - Vocabulary: $4^k$ possible k-mers
 - Overlapping: sliding window, stride = 1
 - Used in: BiLSTM, Logistic Regression
 
-**Combined K-mers (Novel)**
+**Combined K-mers**
 
-- Concatenate features from $k \in \{3, 4, 5, 6, 7\}$
+- _*Concatenate*_ features from $k \in \{3, 4, 5, 6, 7\}$
 - Each k vectorized separately via TF-IDF
 - Features horizontally stacked
-- **_Best performing approach_**
+- Best performing approach for Logistic Regression
 :::
 :::
 :::
 ::: {.column width="55%"}
+
+::: {.notes}
+(45 seconds, Dan) Tokenization breaks sequences into pieces. K-mers group k consecutive nucleotides with overlapping windows. For logistic regression, we count k-mers; for neural models, tokens are learned. Combined k-mers capture short and long patterns.
+:::
+
+
 ```{=html}
 <svg viewBox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
@@ -272,7 +396,7 @@ BRIDGE TO NEXT SLIDE: now the models, starting with how we split and tokenized t
 **Byte-Pair Encoding (BPE)**
 
 - Data-driven tokenization
-- Vocabulary: 512 or 4,096 tokens (learned)
+- Vocabulary: 512 or 4,096 tokens
 - Iteratively merges most common adjacent pairs
 
 **How BPE Works**
@@ -287,11 +411,16 @@ BRIDGE TO NEXT SLIDE: now the models, starting with how we split and tokenized t
 - K-mers: fixed patterns, vocab = $4^k$
 - BPE: learned from data, flexible vocab
 - Adapts to informative patterns
-- Used in: BiLSTM models
 :::
 :::
 :::
 ::: {.column width="55%"}
+
+::: {.notes}
+(30 seconds, Dan) BPE is data-driven—it learns frequent patterns. Unlike fixed k-mers, it discovers actual DNA patterns. DNABERT-2 trained on millions of sequences reflects real signals.
+:::
+
+
 ```{=html}
 <svg viewBox="0 0 500 450" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
@@ -510,6 +639,11 @@ $\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}
 
 ::::
 
+::: {.notes}
+(30 seconds, Dan) MCC: −1 to 1, where 0 = random, 1 = perfect. Handles class imbalance, treats false positives and negatives equally.
+:::
+
+
 ## Results {.ag-results .nostretch}
 
 ::: {.ag-small}
@@ -584,6 +718,10 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 :::
 ::::
 
+::: {.notes}
+(30 seconds, Dan) Logistic regression coefficients show feature importance. Web app displays top k-mers and coefficients. TATA and CAAT have positive values—matching biological expectations.
+:::
+
 ## Interpretability
 
 :::: {.columns}
@@ -605,12 +743,19 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 :::
 ::::
 
+::: {.notes}
+(30 seconds, Dan) Integrated Gradients attributes k-mer contributions to predictions. Red bars = supports promoter, blue = against. Web app visualizes this for any sequence.
+:::
+
 ## Application {background-color="#033c5a" .divider}
 
 ## Streamlit App
 
 :::: {.content-grid}
 ::: {.content-text}
+
+[promoter-detector-group4.streamlit.app](https://promoter-detector-group4.streamlit.app/)
+
 Features:
 
 - Model selection
