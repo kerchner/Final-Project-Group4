@@ -747,6 +747,26 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 
 ::: {.notes}
 (30 seconds, Dan) Integrated Gradients attributes k-mer contributions to predictions. Red bars = supports promoter, blue = against. Web app visualizes this for any sequence.
+
+BRIDGE TO NEXT SLIDE: two things stand out in these plots, the gene start and the TATA area.
+:::
+
+## The models find the gene start, and read TATA as "not promoter" {.ag-results .nostretch}
+
+::: {.ag-small}
+- BiGRU attention peaks at position 249, next to the TSS at 250
+- DNABERT-2 Integrated Gradients pushes away from promoter at the TATA area
+- 13% of the other-DNA non-promoters have a TATA box at exactly 219
+:::
+
+![All splits, cleaned data. TATA box = TATAWAW. Promoters 177 of 29,462; other DNA 405 of 3,013.](img/ilgaz_tata.png){width="80%"}
+
+::: {.notes}
+(40 seconds, Ilgaz) Two results from the attributions. First, the BiGRU's attention weights peak at position 249, right next to the gene start at 250, and nobody told the model where that is. The Inr motif sits exactly there, so the models learned a real promoter signal. Second, the TATA box is a known promoter motif, but DNABERT-2 pushes away from promoter at the TATA area. The data explains why: 13% of the other-DNA non-promoters have a TATA box at exactly position 219, against 0.6% of promoters. So in this dataset a TATA box at 219 means "not promoter". The model learned the dataset, not the biology, and attribution plots have to be read with how the data was built in mind.
+
+Likely question: is the TATA result biology? No. Only 5% of the promoters here have a TATA box anywhere, and the spike at one exact position points to how those negatives were sampled.
+
+BRIDGE TO NEXT SLIDE: the app lets you run these attributions on any sequence.
 :::
 
 ## Application {background-color="#033c5a" .divider}

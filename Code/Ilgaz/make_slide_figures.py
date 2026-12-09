@@ -71,3 +71,11 @@ fig, ax = plt.subplots(figsize=(14, 4.4))
 hbars(ax, ["BiLSTM (Dan)", "BiLSTM (Alejandro)", "BiGRU + attention"], [0.833, 0.832, 0.829], 2,
       lambda v: f"{v:.3f}", "Test MCC, single letters", 1.02)
 save(fig, "ilgaz_gru.png")
+
+# 5. Interpretation: TATA box (TATAWAW) starting at exactly position 219, by kind of sequence
+#    (all splits, cleaned data; groups as in step4_data_quality.py: randomized = shares 8+ blocks
+#    with a promoter). Counts: promoters 177 / 29,462, randomized 3 / 26,532, other DNA 405 / 3,013.
+fig, ax = plt.subplots(figsize=(14, 4.4))
+hbars(ax, ["Promoters", "Randomized promoters", "Other DNA"], [0.60, 0.01, 13.44], 2,
+      lambda v: f"{v:.1f}%", "Share with a TATA box at position 219", 16)
+save(fig, "ilgaz_tata.png")
