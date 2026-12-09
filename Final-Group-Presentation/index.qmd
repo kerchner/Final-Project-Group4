@@ -505,7 +505,7 @@ BRIDGE TO NEXT SLIDE: now the models, starting with how we split and tokenized t
 :::
 
 ::: {.notes}
-We compared four models, from simple to complex. Logistic regression and the BiLSTM learn only from our data. DNABERT-2 is pretrained: it learned DNA from the genomes of many species by guessing hidden pieces, like BERT does with English. In the frozen version, we train only a logistic regression on its output. In the fine-tuned version, we train the whole model.
+(30 seconds, Alejandro) We compared four models, from simple to complex. Logistic regression and the BiLSTM learn only from our data. DNABERT-2 is pretrained: it learned DNA from the genomes of many species by guessing hidden pieces, like BERT does with English. In the frozen version, we train only a logistic regression on its output. In the fine-tuned version, we train the whole model.
 :::
 
 ## How Each Model Reads a Sequence
@@ -539,7 +539,7 @@ We compared four models, from simple to complex. Logistic regression and the BiL
 ```
 
 ::: {.notes}
-All the models follow the same four steps. First, the sequence is cut into tokens. Second, the tokens become numbers: counts for logistic regression, 64 learned numbers per token for the BiLSTM, and 768 numbers per token for DNABERT-2. Third, the model summarizes the sequence: logistic regression loses the order of the k-mers, the BiLSTM reads in both directions, and DNABERT-2 averages its tokens. The last step is the same for all: a probability of promoter.
+(30 seconds, Alejandro) All the models follow the same four steps. First, the sequence is cut into tokens. Second, the tokens become numbers: counts for logistic regression, 64 learned numbers per token for the BiLSTM, and 768 numbers per token for DNABERT-2. Third, the model summarizes the sequence: logistic regression loses the order of the k-mers, the BiLSTM reads in both directions, and DNABERT-2 averages its tokens. The last step is the same for all: a probability of promoter.
 :::
 
 ## How We Trained the Neural Models
@@ -575,7 +575,7 @@ All the models follow the same four steps. First, the sequence is cut into token
 :::::
 
 ::: {.notes}
-Both neural models learn in the same loop. The model predicts a batch of sequences, measures the loss, and calculates the gradients. Then the optimizer updates the weights. One pass over all the training data is one epoch. After each epoch, we check the validation loss and keep the best weights. When it stops improving, training stops early.
+(30 seconds, Alejandro) Both neural models learn in the same loop. The model predicts a batch of sequences, measures the loss, and calculates the gradients. Then the optimizer updates the weights. One pass over all the training data is one epoch. After each epoch, we check the validation loss and keep the best weights. When it stops improving, training stops early.
 :::
 
 ## Data Split and Model Selection
@@ -599,7 +599,7 @@ Both neural models learn in the same loop. The model predicts a batch of sequenc
 ::::
 
 ::: {.notes}
-Train is for learning the weights, validation is for stopping training and choosing the settings, and test only gives the final score. Each setting is a separate run, and the highest validation MCC picks the settings. For example, we kept the learning rate 3e-5 because it had the highest validation MCC. MCC is our score: 1 is perfect and 0 is random guessing. Dan will explain it in the next slides.
+(30 seconds, Alejandro) Train is for learning the weights, validation is for stopping training and choosing the settings, and test only gives the final score. Each setting is a separate run, and the highest validation MCC picks the settings. For example, we kept the learning rate 3e-5 because it had the highest validation MCC. MCC is our score: 1 is perfect and 0 is random guessing. Dan will explain it in the next slides.
 :::
 
 ## Hyperparameter Search
@@ -619,7 +619,7 @@ Train is for learning the weights, validation is for stopping training and choos
 :::
 
 ::: {.notes}
-This table shows all 38 runs. For logistic regression, we tried every combination. For the BiLSTM, we first compared the four tokenizers, and then tuned only the best one, single letters. A smaller C means a stronger penalty and a simpler model. Now Dan will explain how we measure the results.
+(20 seconds, Alejandro) This table shows all 38 runs. For logistic regression, we tried every combination. For the BiLSTM, we first compared the four tokenizers, and then tuned only the best one, single letters. A smaller C means a stronger penalty and a simpler model. Now Dan will explain how we measure the results.
 :::
 
 ## Evaluation & Results {background-color="#033c5a" .divider}
@@ -662,7 +662,7 @@ $\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}
 ```
 
 ::: {.notes}
-Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with far fewer parameters and shorter training. Pretraining also helps: frozen DNABERT-2, 0.79, beats logistic regression on k-mers, 0.76. On the right, only the tokenizer changes: single letters work best for the BiLSTM, and larger tokens perform worse.
+(30 seconds, Alejandro) Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with far fewer parameters and shorter training. Pretraining also helps: frozen DNABERT-2, 0.79, beats logistic regression on k-mers, 0.76. On the right, only the tokenizer changes: single letters work best for the BiLSTM, and larger tokens perform worse.
 :::
 
 
@@ -721,7 +721,7 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 ::::
 
 ::: {.notes}
-(30 seconds, Dan) Logistic regression coefficients show feature importance. Web app displays top k-mers and coefficients. TATA and CAAT have positive values—matching biological expectations.
+(30 seconds, Dan) Logistic regression coefficients show feature importance. Web app displays top k-mers and coefficients. In this example, AT-rich 3-mers such as ata and tat oppose promoter. That fits the GC-rich promoters in this dataset and the TATA decoys in the non-promoters, covered two slides from now.
 :::
 
 ## Interpretability
@@ -791,6 +791,12 @@ Features:
 ![](img/app.jpg){width="95%"}
 :::
 ::::
+
+::: {.notes}
+(30 seconds, Dan) The app is live at the link. It serves eleven models: the seven from Implementation B and the best model of each family from Implementation A. You paste a 300-letter sequence, pick a model, and get the prediction, its confidence, and a position-level explanation: k-mer contributions for logistic regression, in silico mutagenesis for the BiLSTM, and token occlusion or Integrated Gradients for DNABERT-2. Batch mode scores many sequences at once. The large DNABERT-2 weights are hosted on Hugging Face.
+
+BRIDGE TO NEXT SLIDE: what all of this adds up to.
+:::
 
 ## Conclusions and Future Work
 
