@@ -792,17 +792,21 @@ Likely question: would DNABERT-2 still win on real negatives? It was the stronge
 ## References (1/2) {.smaller}
 
 **Datasets & Benchmarks:**
+
 - Dreos, R., Ambrosini, G., Cavin Périer, R., & Bucher, P. (2013). EPD and EPDnew, high-quality promoter resources in the next-generation sequencing era. *Nucleic Acids Research*, 41(D1), D157–D164.
 - Lewin, H. A., et al. (2018). Earth BioGenome Project: Sequencing life for the future of life. *PNAS*, 115(17), 4325–4333.
 
 **DNA Foundation Models:**
+
 - Ji, Y., et al. (2021). DNABERT: Pre-trained bidirectional encoder representations from transformers model for DNA-language in genome. *Bioinformatics*, 37(15), 2112–2120.
 - Zhou, Z., et al. (2024). DNABERT-2: Efficient foundation model and benchmark for multi-species genome. *ICLR 2024*.
 
 **Recurrent Networks:**
+
 - Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation*, 9(8), 1735–1780.
 
 **Tokenization & Interpretability:**
+
 - Sennrich, R., Haddow, B., & Birch, A. (2016). Neural machine translation of rare words with subword units. *ACL 2016*, 1715–1725.
 - Sundararajan, M., Taly, A., & Yan, Q. (2017). Axiomatic attribution for deep networks. *ICML 2017*, PMLR 70, 3150–3159.
 
@@ -811,13 +815,16 @@ Likely question: would DNABERT-2 still win on real negatives? It was the stronge
 ## References (2/2) {.smaller}
 
 **Interpretability Tools:**
+
 - Kokhlikyan, N., et al. (2020). Captum: A unified and generic model interpretability library for PyTorch. *arXiv:2009.07896*.
 - Nair, S., et al. (2022). fastISM: performant in silico saturation mutagenesis for convolutional neural networks. *Bioinformatics*, 38(9), 2397–2403.
 
 **Optimization & Regularization:**
+
 - Loshchilov, I., & Hutter, F. (2019). Decoupled weight decay regularization. *ICLR 2019*.
 
 **Genomic Applications:**
+
 - Huang, F. W., et al. (2013). Highly recurrent TERT promoter mutations in human melanoma. *Science*, 339(6122), 957–959.
 - Maurano, M. T., et al. (2012). Systematic localization of common disease-associated variation in regulatory DNA. *Science*, 337(6099), 1190–1195.
 - Naso, M. F., et al. (2017). Adeno-associated virus (AAV) as a vector for gene therapy. *BioDrugs*, 31(4), 317–334.
