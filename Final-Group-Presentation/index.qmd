@@ -676,7 +676,7 @@ Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, 
 ![Validation MCC. Left: the same 6-mer logistic regression on real and shuffled letters. Right: one Markov chain per class.](img/ilgaz_order.png){width="88%"}
 
 ::: {.notes}
-(40 seconds, Ilgaz) To measure how much of the signal is order, we shuffled the letters inside every sequence. That keeps the letter percentages and destroys the order. The same 6-mer model drops from 0.77 to 0.36, so letter percentages are worth about 0.35 and the rest is order. A Markov chain of order k predicts each letter from the k letters before it. With one chain per class it reaches 0.74 at order 6, with no training loop, and gets worse at order 8 because there are too few examples per context.
+(40 seconds, Ilgaz) To measure how much of the signal is order, we shuffled the letters inside every sequence. That keeps the letter percentages and destroys the order. The same 6-mer model drops from 0.77 to 0.36, so letter percentages are worth about 0.36 and the other 0.41 is order. A Markov chain of order k predicts each letter from the k letters before it. With one chain per class it reaches 0.74 at order 6, with no training loop, and gets worse at order 8 because there are too few examples per context.
 
 Likely question: why not a Markov chain in the final table? It was not scored on test; it is a diagnostic for how much context matters.
 
