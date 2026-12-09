@@ -567,28 +567,41 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 
 ## Interpretability
 
-:::: {.content-grid}
-::: {.content-text .smaller}
-::: {.tiny-bullets}
+:::: {.columns}
+::: {.column width="40%"}
+::: {.smaller}
+
 **Logistic Regression: Effect Size**
 
 - Coefficient magnitude indicates feature importance
 - Web app shows table of effect size and k-mer contribution
 - Identifies which k-mers are predictive of promoters
 
-**Other Models: Integrated Gradients**
+:::
+:::
+::: {.column width="60%"}
+![](img/LR_interpret.jpg){width="95%"}
+:::
+::::
+
+## Interpretability
+
+:::: {.columns}
+::: {.column width="40%"}
+::: {.smaller}
+
+
+**BiLSTM and DNABERT-2: Integrated Gradients**
 
 - Input attribution method: accumulates gradients from baseline to input
 - Measures contribution of each k-mer to predictions
 - Web app visualizes as "in-silico mutagenesis" bar plot
 - Shows impact of removing each k-mer on model output
+
 :::
 :::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure: interpretability visualizations from web app
-(Effect size table + in-silico mutagenesis plot)
-:::
+::: {.column width="60%"}
+![](img/ISM_interpret.jpg){width="95%"}
 :::
 ::::
 
@@ -598,14 +611,17 @@ Figure: interpretability visualizations from web app
 
 :::: {.content-grid}
 ::: {.content-text}
-- How we pickled/froze the models
-- How it performs predictions
-- How it calculates feature importance
+Features:
+
+- Model selection
+- Predict single sequence
+- Batch sequence predictions
+- Feature importance
+
 :::
 ::: {.content-figure}
-::: {.figure-placeholder}
-Screenshot: Streamlit app
-:::
+
+![](img/app.jpg){width="95%"}
 :::
 ::::
 
