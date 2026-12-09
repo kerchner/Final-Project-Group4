@@ -359,19 +359,23 @@
 <section class="slide level2">
 <h2>Dataset</h2>
 <div class="content-grid">
-<div class="content-text smaller">
+<div class="content-text">
 <ul>
 <li>Genome Understanding Evaluation (GUE) benchmark dataset introduced with DNABERT-2</li>
 <li>Human promoters subset</li>
-<li><strong>Final cleaned dataset: 59,007 sequences</strong>
+<li>59,007 sequences post-cleaning
 <ul>
-<li>Training: 47,231 | Validation: 5,878 | Test: 5,898</li>
+<li>Training: 47,231<br>
+</li>
+<li>Validation: 5,878<br>
+</li>
+<li>Test: 5,898</li>
 </ul></li>
-<li><strong>Fixed sequence length: 300 bp</strong> (centered at TSS, positions −249 to +50)</li>
-<li><strong>Perfect class balance: ~50% promoter / ~50% non-promoter</strong></li>
+<li>300 bp sequences, positions −249 to +50 relartive to TSS</li>
+<li>~50% promoter, ~50% non-promoter</li>
 </ul>
 </div>
-<div class="content-figure smaller">
+<div class="content-figure">
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -396,7 +400,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Non-promoters:</strong> 90% synthetic hybrids, 10% genomic fragments</p>
+<p><strong>Non-promoters:</strong><br> 90% synthetic hybrids, 10% genomic fragments</p>
 </div>
 </div>
 <aside class="notes">
@@ -1208,14 +1212,17 @@
       }</style></aside>
 </section>
 <section class="slide level2 smaller">
-<h2>References</h2>
-<ul>
-<li>Dreos, R., et al.&nbsp;(2013). EPD and EPDnew. <em>Nucleic Acids Research</em>, 41(D1).</li>
-<li>Krützfeldt, L.-M., Schubach, M., &amp; Kircher, M. (2020). The impact of different negative training data on regulatory sequence predictions. <em>PLoS ONE</em>, 15(12).</li>
-<li>Oubounyt, M., et al.&nbsp;(2019). DeePromoter: robust promoter predictor using deep learning. <em>Frontiers in Genetics</em>, 10:286.</li>
-<li>Zhou, Z., et al.&nbsp;(2024). DNABERT-2: efficient foundation model and benchmark for multi-species genome. <em>ICLR 2024</em>.</li>
-<li>TODO: other references</li>
-</ul>
+<h2>References (1/2)</h2>
+<p><strong>Datasets &amp; Benchmarks:</strong> - Dreos, R., Ambrosini, G., Cavin Périer, R., &amp; Bucher, P. (2013). EPD and EPDnew, high-quality promoter resources in the next-generation sequencing era. <em>Nucleic Acids Research</em>, 41(D1), D157–D164. - Lewin, H. A., et al.&nbsp;(2018). Earth BioGenome Project: Sequencing life for the future of life. <em>PNAS</em>, 115(17), 4325–4333.</p>
+<p><strong>DNA Foundation Models:</strong> - Ji, Y., et al.&nbsp;(2021). DNABERT: Pre-trained bidirectional encoder representations from transformers model for DNA-language in genome. <em>Bioinformatics</em>, 37(15), 2112–2120. - Zhou, Z., et al.&nbsp;(2024). DNABERT-2: Efficient foundation model and benchmark for multi-species genome. <em>ICLR 2024</em>.</p>
+<p><strong>Recurrent Networks:</strong> - Hochreiter, S., &amp; Schmidhuber, J. (1997). Long short-term memory. <em>Neural Computation</em>, 9(8), 1735–1780.</p>
+<p><strong>Tokenization &amp; Interpretability:</strong> - Sennrich, R., Haddow, B., &amp; Birch, A. (2016). Neural machine translation of rare words with subword units. <em>ACL 2016</em>, 1715–1725. - Sundararajan, M., Taly, A., &amp; Yan, Q. (2017). Axiomatic attribution for deep networks. <em>ICML 2017</em>, PMLR 70, 3150–3159.</p>
+</section>
+<section class="slide level2 smaller">
+<h2>References (2/2)</h2>
+<p><strong>Interpretability Tools:</strong> - Kokhlikyan, N., et al.&nbsp;(2020). Captum: A unified and generic model interpretability library for PyTorch. <em>arXiv:2009.07896</em>. - Nair, S., et al.&nbsp;(2022). fastISM: performant in silico saturation mutagenesis for convolutional neural networks. <em>Bioinformatics</em>, 38(9), 2397–2403.</p>
+<p><strong>Optimization &amp; Regularization:</strong> - Loshchilov, I., &amp; Hutter, F. (2019). Decoupled weight decay regularization. <em>ICLR 2019</em>.</p>
+<p><strong>Genomic Applications:</strong> - Huang, F. W., et al.&nbsp;(2013). Highly recurrent TERT promoter mutations in human melanoma. <em>Science</em>, 339(6122), 957–959. - Maurano, M. T., et al.&nbsp;(2012). Systematic localization of common disease-associated variation in regulatory DNA. <em>Science</em>, 337(6099), 1190–1195. - Naso, M. F., et al.&nbsp;(2017). Adeno-associated virus (AAV) as a vector for gene therapy. <em>BioDrugs</em>, 31(4), 317–334.</p>
 
 </section></section>
     </div>
