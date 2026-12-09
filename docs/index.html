@@ -1133,12 +1133,17 @@
 <ul>
 <li>Input attribution method: accumulates gradients from baseline to input</li>
 <li>Measures contribution of each k-mer to predictions</li>
-<li>Web app visualizes as “in-silico mutagenesis” bar plot</li>
-<li>Shows impact of removing each k-mer on model output</li>
+<li>Code pipeline used a gradient-based method for BiLSTM &amp; DNABERT-2</li>
+<li>Web app uses “in-silico mutagenesis” method; shows impact of mutating each position</li>
 </ul>
 </div>
 </div><div class="column" style="width:60%;">
-<p><img data-src="img/ISM_interpret.jpg" style="width:95.0%"></p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="img/ig_dnabert2.png" style="width:95.0%"></p>
+<figcaption>IG Gradients computed for DNABERT-2 using LayerIntegratedGradients</figcaption>
+</figure>
+</div>
 </div></div>
 <aside class="notes">
 <p>(30 seconds, Dan) Integrated Gradients attributes k-mer contributions to predictions. Red bars = supports promoter, blue = against. Web app visualizes this for any sequence.</p>
