@@ -733,13 +733,13 @@ BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
 
 - Input attribution method: accumulates gradients from baseline to input
 - Measures contribution of each k-mer to predictions
-- Web app visualizes as "in-silico mutagenesis" bar plot
-- Shows impact of removing each k-mer on model output
+- Code pipeline used a gradient-based method for BiLSTM & DNABERT-2
+- Web app uses "in-silico mutagenesis" method; shows impact of mutating each position
 
 :::
 :::
 ::: {.column width="60%"}
-![](img/ISM_interpret.jpg){width="95%"}
+![IG Gradients computed for DNABERT-2 using LayerIntegratedGradients](img/ig_dnabert2.png){width="95%"}
 :::
 ::::
 
