@@ -162,6 +162,19 @@
 <li>Proteins perform virtually <em>every</em> critical function in life</li>
 </ul>
 </div></div>
+<aside class="notes">
+<p>(20 seconds, Dan) DNA is made of four nucleotides—A, C, G, T—whose order determines which proteins get built.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2">
 <h2>Background: Central Dogma</h2>
@@ -179,6 +192,112 @@
 </figure>
 </div>
 </div></div>
+<aside class="notes">
+<p>(20 seconds, Dan) DNA → RNA → Proteins. Promoter regions control where and when transcription starts—that’s why detecting them matters.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section class="slide level2">
+<h2>DNA as a Language: An NLP Perspective</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="smaller">
+<p><strong>DNA ↔︎ Natural Language Parallels</strong></p>
+<ul>
+<li>4 nucleotides (A, C, G, T) vs.&nbsp;26 letters</li>
+<li>Codons (3 bp) encode amino acids; words encode meaning (but reading frame matters)</li>
+<li>Long-range dependencies: Regulatory motifs (e.g., TATA box) must be at specific distances from the transcription start site</li>
+<li>Motifs as n-grams: Recurrent DNA patterns vs.&nbsp;frequent word sequences in text</li>
+<li>Bidirectionality: Transformers work because nucleotides “look at” distant context, like distant words in a sentence</li>
+</ul>
+</div>
+</div><div class="column" style="width:50%;">
+<aside class="notes">
+<p>(45 seconds, Dan) DNA and language are mathematically similar—both sequential, context-dependent systems. DNA has 4 bases; motifs work like n-grams. Transformers excel at capturing long-range dependencies in both.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<svg viewbox="0 0 450 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- Title -->
+  <text x="225" y="30" font-size="18" font-weight="bold" text-anchor="middle">
+    DNA as a Formal Language
+  </text>
+
+  <!-- Left side: Natural Language -->
+  <text x="50" y="70" font-size="13" font-weight="bold" fill="#2E86AB">
+    Natural Language
+  </text>
+  <rect x="10" y="85" width="200" height="180" fill="#E8F4F8" stroke="#2E86AB" stroke-width="2" rx="4"></rect>
+
+  <text x="30" y="110" font-size="11" fill="#333" font-weight="bold">The quick brown fox</text>
+  <text x="30" y="130" font-size="10" fill="#555">↓ Tokenization ↓</text>
+  <text x="30" y="150" font-size="11" fill="#333">["The", "quick", "brown", "fox"]</text>
+
+  <text x="30" y="175" font-size="10" fill="#555">Context: "brown" depends on</text>
+  <text x="30" y="190" font-size="10" fill="#555">"quick" (adjective chain)</text>
+  <text x="30" y="205" font-size="10" fill="#555">Long-range: "fox" refers to</text>
+  <text x="30" y="220" font-size="10" fill="#555">"The" at distance</text>
+
+  <text x="30" y="245" font-size="10" font-weight="bold" fill="#2E86AB">Pattern: Adj Adj Noun</text>
+
+  <!-- Right side: DNA -->
+  <text x="260" y="70" font-size="13" font-weight="bold" fill="#A23B72">
+    DNA Sequence
+  </text>
+  <rect x="240" y="85" width="200" height="180" fill="#F4E8F8" stroke="#A23B72" stroke-width="2" rx="4"></rect>
+
+  <text x="260" y="110" font-size="11" fill="#333" font-weight="bold">GATCAATAAAATATA</text>
+  <text x="260" y="130" font-size="10" fill="#555">↓ Tokenization ↓</text>
+  <text x="260" y="150" font-size="11" fill="#333">["GAT", "CAAT", "AAAA", "TATA"]</text>
+
+  <text x="260" y="175" font-size="10" fill="#555">Context: "TATA" depends on</text>
+  <text x="260" y="190" font-size="10" fill="#555">position relative to TSS</text>
+  <text x="260" y="205" font-size="10" fill="#555">Long-range: promoter motifs</text>
+  <text x="260" y="220" font-size="10" fill="#555">must appear in correct spacing</text>
+
+  <text x="260" y="245" font-size="10" font-weight="bold" fill="#A23B72">Motif: TATA...CAAT...GAT</text>
+
+  <!-- Bottom: Key insight -->
+  <line x1="10" y1="285" x2="440" y2="285" stroke="#ccc" stroke-width="2"></line>
+
+  <text x="225" y="310" font-size="12" font-weight="bold" text-anchor="middle" fill="#033c5a">
+    Why NLP Methods Transfer to DNA
+  </text>
+
+  <text x="20" y="335" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Recurrent structure:</tspan> Both have sequential dependencies
+  </text>
+  <text x="20" y="355" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Fixed alphabet:</tspan> Limited vocabulary, can be exhaustively learned
+  </text>
+  <text x="20" y="375" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Hierarchical patterns:</tspan> Characters → n-grams → motifs (like subwords → words)
+  </text>
+  <text x="20" y="395" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Context dependence:</tspan> Meaning encoded in local and distant positions
+  </text>
+  <text x="20" y="415" font-size="10" fill="#333">
+    ✓ <tspan font-weight="bold">Transformers excel:</tspan> Self-attention captures long-range dependencies
+  </text>
+</svg>
+</div></div>
 </section>
 <section class="slide level2">
 <h2>Background: Promoter Region</h2>
@@ -186,13 +305,25 @@
 <div class="column" style="width:100%;">
 <p>Why build a predictive model?</p>
 <ul>
-<li><em>Interpretability</em> - Which sequence features (motifs) make a promoter a promoter?<br>
-</li>
+<li><em>Interpretability</em> - Which sequence features (motifs) make a promoter a promoter?</li>
 <li>Not all human promoters are catalogued, esp.&nbsp;tissue-specific and condition-specific promoters</li>
 <li>Many other species are newly-sequenced; lab detection of promoter regions is slow/costly</li>
 <li>~90% of disease mutations occur in regulatory regions (such as promoters)</li>
 </ul>
 </div></div>
+<aside class="notes">
+<p>(30 seconds, Dan) Promoters control where transcription begins. We need models because: catalogs are incomplete, lab detection is slow/expensive, and ~90% of disease mutations are in regulatory regions like promoters.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2">
 <h2>Overview and Motivation</h2>
@@ -211,6 +342,19 @@
 <li><strong>DNABERT-2 fine-tuned</strong> (pretrained transformer, retrained end-to-end)</li>
 </ol>
 </div></div>
+<aside class="notes">
+<p>(30 seconds, Dan) Does tokenization and model architecture affect accuracy? We compare four approaches: logistic regression, BiLSTM, DNABERT-2 frozen, and DNABERT-2 fine-tuned.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2">
 <h2>Dataset</h2>
@@ -252,11 +396,22 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Non-promoters:</strong><br>
-90% synthetic hybrids,<br>
-10% genomic fragments</p>
+<p><strong>Non-promoters:</strong> 90% synthetic hybrids, 10% genomic fragments</p>
 </div>
 </div>
+<aside class="notes">
+<p>(20 seconds, Dan) 59,007 sequences, 300 bp each, perfectly balanced. Note: 90% of non-promoters are synthetic hybrids.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2 ag-results nostretch">
 <h2>90% of non-promoters are partly randomized promoters</h2>
@@ -337,22 +492,34 @@
 </ul>
 <p><strong>K-mer Tokenization</strong></p>
 <ul>
-<li>Token size: k bp (<span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span>)<br>
-</li>
+<li>Token size: k bp (<span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span>)</li>
 <li>Vocabulary: <span class="math inline">\(4^k\)</span> possible k-mers</li>
 <li>Overlapping: sliding window, stride = 1</li>
 <li>Used in: BiLSTM, Logistic Regression</li>
 </ul>
-<p><strong>Combined K-mers (Novel)</strong></p>
+<p><strong>Combined K-mers</strong></p>
 <ul>
-<li>Concatenate features from <span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span></li>
+<li><em><em>Concatenate</em></em> features from <span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span></li>
 <li>Each k vectorized separately via TF-IDF</li>
 <li>Features horizontally stacked</li>
-<li><strong><em>Best performing approach</em></strong></li>
+<li>Best performing approach for Logistic Regression</li>
 </ul>
 </div>
 </div>
 </div><div class="column" style="width:55%;">
+<aside class="notes">
+<p>(45 seconds, Dan) Tokenization breaks sequences into pieces. K-mers group k consecutive nucleotides with overlapping windows. For logistic regression, we count k-mers; for neural models, tokens are learned. Combined k-mers capture short and long patterns.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <svg viewbox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
   <text x="250" y="30" font-size="20" font-weight="bold" text-anchor="middle">
@@ -429,7 +596,7 @@
 <p><strong>Byte-Pair Encoding (BPE)</strong></p>
 <ul>
 <li>Data-driven tokenization</li>
-<li>Vocabulary: 512 or 4,096 tokens (learned)</li>
+<li>Vocabulary: 512 or 4,096 tokens</li>
 <li>Iteratively merges most common adjacent pairs</li>
 </ul>
 <p><strong>How BPE Works</strong></p>
@@ -444,11 +611,23 @@
 <li>K-mers: fixed patterns, vocab = <span class="math inline">\(4^k\)</span></li>
 <li>BPE: learned from data, flexible vocab</li>
 <li>Adapts to informative patterns</li>
-<li>Used in: BiLSTM models</li>
 </ul>
 </div>
 </div>
 </div><div class="column" style="width:55%;">
+<aside class="notes">
+<p>(30 seconds, Dan) BPE is data-driven—it learns frequent patterns. Unlike fixed k-mers, it discovers actual DNA patterns. DNABERT-2 trained on millions of sequences reflects real signals.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <svg viewbox="0 0 500 450" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
   <text x="250" y="30" font-size="20" font-weight="bold" text-anchor="middle">
@@ -810,6 +989,19 @@
 </ul>
 </div>
 </div>
+<aside class="notes">
+<p>(30 seconds, Dan) MCC: −1 to 1, where 0 = random, 1 = perfect. Handles class imbalance, treats false positives and negatives equally.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2 ag-results nostretch">
 <h2>Results</h2>
@@ -918,6 +1110,19 @@
 </div><div class="column" style="width:60%;">
 <p><img data-src="img/LR_interpret.jpg" style="width:95.0%"></p>
 </div></div>
+<aside class="notes">
+<p>(30 seconds, Dan) Logistic regression coefficients show feature importance. Web app displays top k-mers and coefficients. TATA and CAAT have positive values—matching biological expectations.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2">
 <h2>Interpretability</h2>
@@ -935,6 +1140,19 @@
 </div><div class="column" style="width:60%;">
 <p><img data-src="img/ISM_interpret.jpg" style="width:95.0%"></p>
 </div></div>
+<aside class="notes">
+<p>(30 seconds, Dan) Integrated Gradients attributes k-mer contributions to predictions. Red bars = supports promoter, blue = against. Web app visualizes this for any sequence.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section class="slide level2 divider" data-background-color="#033c5a">
 <h2>Application</h2>
@@ -943,6 +1161,7 @@
 <h2>Streamlit App</h2>
 <div class="content-grid">
 <div class="content-text">
+<p><a href="https://promoter-detector-group4.streamlit.app/">promoter-detector-group4.streamlit.app</a></p>
 <p>Features:</p>
 <ul>
 <li>Model selection</li>
